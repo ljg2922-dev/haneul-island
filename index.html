@@ -327,11 +327,12 @@ function HSCore(db,opt){
   function J(s,d){try{return s?JSON.parse(s):d}catch(e){return d}}
   function stu(id){return db.rows(T.S).filter(function(x){return x.id===id})[0]}
   function stateOf(id){return db.state?db.state(id):((stu(id)||{}).state||'')}
-  function pinOk(s,pin){return String(s.pin).padStart(4,'0')===String(pin)}
+  function eqPw(a,b){a=String(a==null?'':a).trim();b=String(b==null?'':b).trim();if(!b)return false;if(a===b)return true;return /^\d+$/.test(a)&&/^\d+$/.test(b)&&Number(a)===Number(b)}
+  function pinOk(s,pin){return eqPw(s.pin,pin)}
   function auth(p){var s=stu(p.id);if(!s||!pinOk(s,p.pin))return null;return s}
   function pub(s){return{id:s.id,grade:+s.grade,cls:+s.cls,num:+s.num,name:s.name,island:s.island,look:J(s.look,null)}}
   function sum(s){return{acorn:+s.acorn||0,done:+s.done||0,books:+s.books||0,pages:+s.pages||0,walks:+s.walks||0,posts:+s.posts||0,house:+s.house||0,last:s.last||''}}
-  function tauth(p){var master=String(cfg('master','0000'));var g=+p.grade,c=+p.cls;if(String(p.tpw)===master)return{grade:g,cls:c,master:true};var t=db.rows(T.C).filter(function(x){return x.id===g+'-'+c})[0];if(t&&String(t.pw)===String(p.tpw))return{grade:g,cls:c,master:false};return null}
+  function tauth(p){var master=String(cfg('master','0000')||'0000');var g=+p.grade,c=+p.cls;if(!(g>=1&&c>=1))return null;if(eqPw(master,p.tpw))return{grade:g,cls:c,master:true};var t=db.rows(T.C).filter(function(x){return x.id===g+'-'+c})[0];if(t&&eqPw(t.pw,p.tpw))return{grade:g,cls:c,master:false};return null}
   function inClass(t,s){return s&&+s.grade===t.grade&&(t.master||+s.cls===t.cls)}
   function yesterday(){var d=new Date(opt.today()+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)}
   function gift(sid,g){db.insert(T.F,{id:uid('g'),sid:sid,data:JSON.stringify(g),claimed:'',created:iso()})}
@@ -348,7 +349,7 @@ function HSCore(db,opt){
       if(!name||!island)return err('이름과 섬 이름을 적어 주세요');if(bad(name,island))return err('고운 말을 써 주세요');
       var id=g+'-'+c+'-'+n;if(stu(id))return err('이미 등록된 번호예요. 로그인해 주세요');
       db.insert(T.S,{id:id,grade:g,cls:c,num:n,name:name,pin:String(p.pin),island:island,acorn:0,done:0,books:0,pages:0,walks:0,posts:0,house:0,last:iso(),created:iso(),look:JSON.stringify(p.look||null),state:''});
-      return ok({student:pub(stu(id)),state:null})},
+      var me=stu(id);if(!me)return err('등록을 저장하지 못했어요. 선생님께 알려 주세요 (서버 시트 확인 필요)');return ok({student:pub(me),state:null})},
     login:function(p){var id=(+p.grade)+'-'+(+p.cls)+'-'+(+p.num),s=stu(id);if(!s||!pinOk(s,p.pin))return err('번호나 비밀번호가 맞지 않아요');db.update(T.S,id,{last:iso()});return ok({student:pub(s),state:J(stateOf(id),null)})},
     sync:function(p){var s=auth(p);if(!s)return err('auth');var patch={last:iso()};if(p.state){patch.state=JSON.stringify(p.state);var m=p.sum||{};['acorn','done','books','pages','walks','posts','house'].forEach(function(k){if(m[k]!=null)patch[k]=+m[k]||0});if(p.state.look)patch.look=JSON.stringify(p.state.look);if(p.state.island)patch.island=String(p.state.island).slice(0,12)}
       db.update(T.S,s.id,patch);(p.claimed||[]).forEach(function(gid){db.update(T.F,gid,{claimed:iso()})});settle(s.grade);
@@ -387,7 +388,7 @@ function HSCore(db,opt){
     tsetmaster:function(p){var t=tauth(p);if(!t||!t.master)return err('관리자 비밀번호로 들어와야 바꿀 수 있어요');if(!/^\S{4,20}$/.test(String(p.pw||'')))return err('비밀번호는 4~20자예요');setCfg('master',String(p.pw));return ok({})},
     tbad:function(p){var t=tauth(p);if(!t)return err('auth');if(p.words!=null)setCfg('bad',String(p.words).slice(0,2000));return ok({words:cfg('bad','')})}
   };
-  return function(p){var f=A[p&&p.action];if(!f)return err('알 수 없는 요청');try{return f(p)}catch(e){return err(String(e&&e.message||e))}};
+  return function(p){var f=A[p&&p.action];if(!f)return err('알 수 없는 요청');try{return f(p)}catch(e){return err('서버 오류('+p.action+'): '+String(e&&e.message||e))}};
 }
 /* ================= 설정 ================= */
 const SERVER_URL='https://script.google.com/macros/s/AKfycbwvR0h4N4DgRfbVWkDX56Smj-ybwTTVYqlvyHXKEBL3zAbyj30gHD7cjlNKJqKvFUi68Q/exec';  // 구글 앱스 스크립트 웹 앱 주소를 여기에 붙여 넣으세요. 비워 두면 예시 모드로 돌아가요.
@@ -425,9 +426,9 @@ if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.protot
 /* ================= rules ================= */
 const GRADES={low:{label:'1~2학년',pagesPerBait:5,bite:1.3,scale:0,feel:10},mid:{label:'3~4학년',pagesPerBait:10,bite:1.0,scale:.6,feel:30},high:{label:'5~6학년',pagesPerBait:10,bite:.8,scale:1,feel:50}};
 const gradeBand=g=>g<=2?'low':g<=4?'mid':'high';
-const RULE={maxBaitPerDay:6,maxHeartPerDay:3,missionReward:200,finishBookReward:500,fruitGiftCost:3,bugPerDay:10,ticket:300,maxAnimals:6,daysPerFriend:7,frStart:30,frTalk:3,frMission:8,frFruit:5,frLoss:4,frLeaveFull:40};
+const RULE={maxBaitPerDay:6,maxHeartPerDay:3,missionReward:200,finishBookReward:500,fruitGiftCost:3,bugPerDay:5,fruitDays:3,bugEvery:30,bugMax:2,ticket:300,maxAnimals:6,daysPerFriend:7,frStart:30,frTalk:3,frMission:8,frFruit:5,frLoss:4,frLeaveFull:40};
 const HOUSES=[{n:'텐트',cost:0,C:5,R:4},{n:'통나무 오두막',cost:5000,C:7,R:5},{n:'빨간 지붕 집',cost:15000,C:9,R:6},{n:'이층 집',cost:30000,C:11,R:7},{n:'하늘 저택',cost:60000,C:13,R:8}];
-const PRICE={fish:[0,120,350,1200],bug:[0,100,300,1000],fruit:30,mark:200};
+const PRICE={fish:[0,30,80,300],bug:[0,25,70,250],fruit:8,mark:50};
 
 /* ================= data ================= */
 const ZONES={river:{n:'이야기 강',kind:'동화 · 소설'},sea:{n:'지식 바다',kind:'과학 · 사회 · 정보책'},lake:{n:'역사 호수',kind:'역사 · 인물'},pond:{n:'시 연못',kind:'그림책 · 동시'}};
@@ -444,7 +445,7 @@ const BUGS=[
 {id:'b9',s:'fall',n:'귀뚜라미',r:1,t:'hopper',c:'#6b4a2a'},{id:'b10',s:'fall',n:'메뚜기',r:1,t:'hopper',c:'#8fbf4a'},{id:'b11',s:'fall',n:'방아깨비',r:2,t:'hopper',c:'#b6d66a',long:1},{id:'b12',s:'fall',n:'왕사마귀',r:3,t:'mantis',c:'#6fbf5a'},
 {id:'b13',s:'winter',n:'겨울잠 무당벌레',r:1,t:'ladybug',c:'#f08a3c'},{id:'b14',s:'winter',n:'거미',r:1,t:'spider',c:'#3b2a20'},{id:'b15',s:'winter',n:'애벌레',r:2,t:'cater',c:'#8fd46c'},{id:'b16',s:'winter',n:'겨울 나방',r:3,t:'moth',c:'#b8a98a',c2:'#6b5a48'}];
 const FRUITS={apple:{n:'사과',c:'#e94b3c'},pear:{n:'배',c:'#d9cf5a'},peach:{n:'복숭아',c:'#ffa8a0'},orange:{n:'귤',c:'#f39a2b'},cherry:{n:'체리',c:'#c9283a'},coconut:{n:'코코넛',c:'#8a5a3b'}};
-const CROPS={tomato:{n:'토마토',v:150},carrot:{n:'당근',v:120},sunflower:{n:'해바라기',v:200},berry:{n:'딸기',v:180},pumpkin:{n:'호박',v:260}};
+const CROPS={tomato:{n:'토마토',v:40},carrot:{n:'당근',v:30},sunflower:{n:'해바라기',v:50},berry:{n:'딸기',v:45},pumpkin:{n:'호박',v:70}};
 const STG=['씨앗','새싹','줄기','꽃','수확'];
 const MARKS=[{id:'star',n:'별 책갈피',c:'#f2b632'},{id:'moon',n:'달 책갈피',c:'#7f8fe8'},{id:'whale',n:'고래 책갈피',c:'#3fa3cf'},{id:'leaf',n:'나뭇잎 책갈피',c:'#5fae45'},{id:'cat',n:'고양이 책갈피',c:'#8e96a3'},{id:'crown',n:'왕관 책갈피',c:'#d99a1c'},{id:'feather',n:'깃털 책갈피',c:'#e98aa6'},{id:'rainbow',n:'무지개 책갈피',c:'#9a6fd8'}];
 const MISSIONS={
@@ -851,7 +852,7 @@ function blank(o){return{id:o.id,name:o.name,island:o.island||'하늘',g:+o.g||3
   money:300,miles:0,bait:1,cans:1,tickets:0,books:[],readLogs:[],walkLogs:[],reviews:[],posted:[],
   bag:{fish:{},bug:{},fruit:{},crop:{},mark:{}},dex:{fish:{},bug:{},mark:{}},donated:{fish:{},bug:{}},bigFish:[],
   plots:[null,null,null,null,null,null],animals:{},order:[],met:{},doneDays:[],waiting:null,moved:[],house:0,owned:{bed:1},placed:{},wall:'cream',floor:'wood',skins:['cream','wood'],lightsOff:false,rankGot:0,
-  ground:[],mail:[WELCOME()],day:null,tasks:{},gotGifts:[],pendClaim:[]}}
+  ground:[],fruitAt:{},mail:[WELCOME()],day:null,tasks:{},gotGifts:[],pendClaim:[]}}
 function freeSlot(s){const used=new Set(Object.values(s.animals).map(a=>a.slot));for(let i=0;i<SLOTS.length;i++)if(!used.has(i))return i;return null}
 function addAnimal(s,id,date,fr){s.animals[id]={slot:freeSlot(s),since:date||TODAY(),fr:fr==null?30:fr,gifts:{}};s.order=s.order.filter(x=>x!==id);s.order.push(id);s.met[id]=1}
 const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
@@ -897,6 +898,7 @@ function ensureDay(){const t=TODAY();if(S.day&&S.day.date===t)return;const prev=
     for(const id of [...S.order]){const A=S.animals[id];if(!A)continue;const loss=(prev.talks&&prev.talks[id]?0:RULE.frLoss)+(gap-1)*RULE.frLoss;A.fr=Math.max(0,A.fr-loss);if(A.fr<=0)gone.push(id)}
     S.pendingLeave=(S.pendingLeave||[]).concat(gone)}}
 const addBag=(k,id,n=1)=>{const o=S.bag[k];o[id]=(o[id]||0)+n;if(o[id]<=0)delete o[id]};
+const fruitLeft=o=>{const d=(S.fruitAt||{})[o.id];return d?Math.max(0,RULE.fruitDays-daysBetween(d,TODAY())):0};
 const readToday=()=>S.readLogs.some(r=>r.date===TODAY());
 const W=()=>VIS?VIS.st:S;
 let VIS=null;
@@ -1070,7 +1072,7 @@ function spawnVillagers(){const w=W();VILL=(w.order||[]).map((id,i)=>{const a=AN
 function randomGrass(){for(let n=0;n<200;n++){const x=3+Math.floor(Math.random()*(MW-6)),y=5+Math.floor(Math.random()*(MH-10));if(ti(x,y)===GRASS&&!blk[y*MW+x])return{x:(x+.5)*T,y:(y+.6)*T}}return{x:20*T,y:20*T}}
 function rollFrom(pool){const x=Math.random(),r=x<.6?1:x<.9?2:3;const c=pool.filter(i=>i.r===r);const src=c.length?c:pool;return src[Math.floor(Math.random()*src.length)]}
 function spawnBug(){const b=rollFrom(BUGS.filter(x=>x.s===SEASON));let c=randomGrass();if(Math.hypot(c.x-P.x,c.y-P.y)<160)c=randomGrass();BUGL.push({b,x:c.x,y:c.y,vx:0,vy:0,t:0,ph:Math.random()*6})}
-function initBugs(){BUGL=[];for(let i=0;i<5;i++)spawnBug()}
+function initBugs(){BUGL=[];spawnBug()}
 
 /* ================= collision ================= */
 function solidOut(wx,wy){const tx=Math.floor(wx/T),ty=Math.floor(wy/T);if(tx<0||ty<0||tx>=MW||ty>=MH)return true;return blk[ty*MW+tx]===1}
@@ -1342,7 +1344,7 @@ PANELS.manual=function(){const g=G();return `<p class="hint">책을 읽고, 걷�
 <h3>읽기 → 미끼 → 낚시</h3>${flow(['책 읽기',`${g.pagesPerBait}쪽마다`],['미끼 1개',`하루 ${RULE.maxBaitPerDay}개까지`],['물가에서 낚시','찌가 쏙 들어가면 A'],['물고기','팔거나 기증'])}
 <p class="hint">낚시터마다 물고기가 달라요: 이야기 강(동화·소설) · 지식 바다(과학·정보) · 역사 호수(역사·인물) · 시 연못(그림책·동시). 책을 끝까지 읽으면 책 대어가 박물관에 전시되고 도토리 ${RULE.finishBookReward}개를 받아요.</p>
 <h3>걷기 → 물뿌리개 → 텃밭</h3>${flow(['걷기','어디서 · 경험 · 느낌'],['물뿌리개 1개','하루 한 번'],['텃밭에 물 주기','4번이면 수확'])}
-<p class="hint">나무 흔들기(나무마다 하루 한 번)와 곤충 잡기(하루 ${RULE.bugPerDay}마리)는 언제든 할 수 있어요.</p>
+<p class="hint">열매를 딴 나무는 ${RULE.fruitDays}일이 지나야 다시 열매가 열려요. 곤충은 가끔씩만 나타나고 하루 ${RULE.bugPerDay}마리까지 잡을 수 있어요. 잡은 것은 상점에서 조금씩 도토리로 바꿀 수 있어요.</p>
 <h3>글 나눔 게시판</h3><p class="hint">독서 통장에 쓴 느낀 점을 골라 같은 학년 친구들과 나눠요. 좋아요를 누르고, 매일 좋아요를 가장 많이 받은 글은 다음 날 도토리 100개를 받아요. 고운 말만 쓸 수 있어요.</p>
 <h3>비행장 → 친구 섬 놀러 가기</h3><p class="hint">비행장에서 도토리 ${RULE.ticket}개로 비행기 표를 사면 같은 학년 친구의 섬에 놀러 갈 수 있어요. 친구 집 앞 우편함에 방명록을 남기고, 친구의 동물 친구들과 인사해 보세요. 돌아올 때는 공짜예요.</p>
 <h3>도토리 → 집 늘리기 · 가구 꾸미기</h3>${flow(['잡은 것','물고기·곤충·열매·작물'],['상점에 팔기','도토리 받기'],['집 늘리기','버비에게'],['가구 놓기','집 안에서 A'])}
@@ -1513,11 +1515,12 @@ function finishSwing(){const s=SWING;SWING=null;const bug=s.target,[dx,dy]=DV[P.
   else toast('','앗, 놓쳤어요! 조금 더 가까이 가서 다시 해 봐요')}
 /* 나무 · 줍기 */
 function treeShake(o){o.shake=.6;blip(200,.08,'sawtooth',.03);if(VIS){talk({text:'친구 섬의 나무는 살짝 흔들어 보기만 해요. 열매는 친구 거예요!'});return}
-  if(S.day.shaken[o.id]){talk({text:'열매가 없어요. 내일 다시 열려요.'});return}
-  if(!o.fruit){S.day.shaken[o.id]=1;save();checkTasks();if(Math.random()<.25){S.ground.push({k:'money',amt:100,x:(o.x+.5)*T,y:(o.y+1.4)*T,born:SCENE.t})}else talk({text:'바스락… 나뭇잎만 몇 장 떨어졌어요.'});return}
-  S.day.shaken[o.id]=1;const bx=(o.x+.5)*T,by=(o.y+1.4)*T;
+  if(o.fruit&&fruitLeft(o)){const n=fruitLeft(o);talk({text:`열매가 아직 자라는 중이에요. ${n}일 뒤에 다시 열려요.`});return}
+  if(!o.fruit&&S.day.shaken[o.id]){talk({text:'오늘은 이미 흔들어 본 나무예요.'});return}
+  if(!o.fruit){S.day.shaken[o.id]=1;save();checkTasks();if(Math.random()<.08){S.ground.push({k:'money',amt:20,x:(o.x+.5)*T,y:(o.y+1.4)*T,born:SCENE.t})}else talk({text:'바스락… 나뭇잎만 몇 장 떨어졌어요.'});return}
+  S.day.shaken[o.id]=1;S.fruitAt=S.fruitAt||{};S.fruitAt[o.id]=TODAY();const bx=(o.x+.5)*T,by=(o.y+1.4)*T;
   [[-20,0],[0,8],[20,0]].forEach(([dx,dy])=>S.ground.push({k:'fruit',id:o.fruit,x:bx+dx,y:by+dy,born:SCENE.t,fall:SCENE.t}));
-  if(Math.random()<.12)S.ground.push({k:'money',amt:100,x:bx,y:by+20,born:SCENE.t});
+  if(Math.random()<.05)S.ground.push({k:'money',amt:20,x:bx,y:by+20,born:SCENE.t});
   save();hud();checkTasks();
 }
 function pickup(){let got=false;S.ground=S.ground.filter(g=>{if(SCENE.t-(g.born??-9)<.5)return true;if(Math.hypot(g.x-P.x,g.y-P.y)>26)return true;
@@ -1710,7 +1713,7 @@ function updVill(dt){if(SCENE.mode==='room')return;
     const dx=vv.tx-vv.x,dy=vv.ty-vv.y,d=Math.hypot(dx,dy);if(d<4){vv.tx=null;vv.wait=1.5+Math.random()*4;vv.moving=false;continue}
     const sp=1.3*T*dt,nx=vv.x+dx/d*sp,ny=vv.y+dy/d*sp;
     if(canStandV(nx,ny)&&Math.hypot(nx-P.x,ny-P.y)>30){vv.x=nx;vv.y=ny;vv.moving=true;if(Math.abs(dx)>2)vv.flip=dx<0}else{vv.tx=null;vv.wait=.8;vv.moving=false}}}
-function updBugs(dt){bugTimer+=dt;if(bugTimer>7){bugTimer=0;if(BUGL.length<6)spawnBug()}
+function updBugs(dt){bugTimer+=dt;if(bugTimer>RULE.bugEvery){bugTimer=0;if(BUGL.length<RULE.bugMax&&Math.random()<.6)spawnBug()}
   for(const b of BUGL){b.t-=dt;b.ph+=dt*6;if(b.t<=0){const a=Math.random()*Math.PI*2,sp=b.b.r===3?55:30;b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;b.t=.8+Math.random()*1.6;if(Math.random()<.3)b.vx=b.vy=0}
     if(SWING&&SWING.target===b)continue;
     const nx=b.x+b.vx*dt,ny=b.y+b.vy*dt,tx=Math.floor(nx/T),ty=Math.floor(ny/T);if(ti(tx,ty)===GRASS&&!blk[ty*MW+tx]){b.x=nx;b.y=ny}else{b.vx*=-1;b.vy*=-1}}}
@@ -1719,7 +1722,7 @@ function updBugs(dt){bugTimer+=dt;if(bugTimer>7){bugTimer=0;if(BUGL.length<6)spa
 function drawImg(o,x,y,flip){if(!o)return;if(flip){ctx.save();ctx.translate(x+o.w,y);ctx.scale(-1,1);ctx.drawImage(o.im,0,0,o.w,o.h);ctx.restore()}else ctx.drawImage(o.im,x,y,o.w,o.h)}
 function objImg(o,night){
   switch(o.t){
-    case 'tree':{const fr=o.fruit&&!(S.day&&S.day.shaken[o.id])?o.fruit:null;return getImg(`tree:${o.kind}:${o.v%3}:${fr}:${SEASON}`,96,124,'0 0 96 124',()=>treeSVG(o.kind,o.v,fr))}
+    case 'tree':{const fr=o.fruit&&(VIS||!fruitLeft(o))?o.fruit:null;return getImg(`tree:${o.kind}:${o.v%3}:${fr}:${SEASON}`,96,124,'0 0 96 124',()=>treeSVG(o.kind,o.v,fr))}
     case 'library':return getImg('lib'+night,336,264,'0 0 336 264',()=>librarySVG(night));
     case 'shop':return getImg('shop'+night,288,232,'0 0 288 232',()=>shopSVG(night));
     case 'home':{const lv=W().house||0;return lv===4?getImg(`home4${night}`,248,262,'-130 -268 260 276',()=>houseSVG(4,night)):getImg(`home${lv}${night}`,200,211,'-110 -225 220 232',()=>houseSVG(lv,night))}
