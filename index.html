@@ -393,6 +393,7 @@ function HSCore(db,opt){
 }
 /* ================= 설정 ================= */
 const SERVER_URL='https://script.google.com/macros/s/AKfycbwvR0h4N4DgRfbVWkDX56Smj-ybwTTVYqlvyHXKEBL3zAbyj30gHD7cjlNKJqKvFUi68Q/exec';  // 구글 앱스 스크립트 웹 앱 주소를 여기에 붙여 넣으세요. 비워 두면 예시 모드로 돌아가요.
+const APP_VERSION='2026-12-06-v5';
 const PLACE={name:'인천 영종구',lat:37.4925,lon:126.5136};
 const SCHOOL={grades:[1,2,3,4,5,6],classes:g=>g===6?8:9};
 
@@ -427,9 +428,9 @@ if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.protot
 /* ================= rules ================= */
 const GRADES={low:{label:'1~2학년',pagesPerBait:5,bite:1.3,scale:0,feel:10},mid:{label:'3~4학년',pagesPerBait:10,bite:1.0,scale:.6,feel:30},high:{label:'5~6학년',pagesPerBait:10,bite:.8,scale:1,feel:50}};
 const gradeBand=g=>g<=2?'low':g<=4?'mid':'high';
-const RULE={maxBaitPerDay:6,maxHeartPerDay:3,missionReward:200,finishBookReward:500,fruitGiftCost:3,bugPerDay:5,fruitDays:3,bugEvery:30,bugMax:2,ticket:300,maxAnimals:6,daysPerFriend:7,frStart:30,frTalk:3,frMission:8,frFruit:5,frLoss:4,frLeaveFull:40};
+const RULE={maxBaitPerDay:6,maxHeartPerDay:3,missionReward:100,rateStar:500,fruitGiftCost:3,bugPerDay:5,fruitDays:3,bugEvery:30,bugMax:2,ticket:300,maxAnimals:6,daysPerFriend:7,frStart:30,frTalk:3,frMission:8,frFruit:5,frLoss:4,frLeaveFull:40};
 const HOUSES=[{n:'텐트',cost:0,C:5,R:4},{n:'통나무 오두막',cost:5000,C:7,R:5},{n:'빨간 지붕 집',cost:15000,C:9,R:6},{n:'이층 집',cost:30000,C:11,R:7},{n:'하늘 저택',cost:60000,C:13,R:8}];
-const PRICE={fish:[0,30,80,300],bug:[0,25,70,250],fruit:8,mark:50};
+const PRICE={fish:[0,60,160,600],bug:[0,50,140,500],fruit:16,mark:50};
 
 /* ================= data ================= */
 const ZONES={river:{n:'이야기 강',kind:'동화 · 소설'},sea:{n:'지식 바다',kind:'과학 · 사회 · 정보책'},lake:{n:'역사 호수',kind:'역사 · 인물'},pond:{n:'시 연못',kind:'그림책 · 동시'}};
@@ -446,7 +447,7 @@ const BUGS=[
 {id:'b9',s:'fall',n:'귀뚜라미',r:1,t:'hopper',c:'#6b4a2a'},{id:'b10',s:'fall',n:'메뚜기',r:1,t:'hopper',c:'#8fbf4a'},{id:'b11',s:'fall',n:'방아깨비',r:2,t:'hopper',c:'#b6d66a',long:1},{id:'b12',s:'fall',n:'왕사마귀',r:3,t:'mantis',c:'#6fbf5a'},
 {id:'b13',s:'winter',n:'겨울잠 무당벌레',r:1,t:'ladybug',c:'#f08a3c'},{id:'b14',s:'winter',n:'거미',r:1,t:'spider',c:'#3b2a20'},{id:'b15',s:'winter',n:'애벌레',r:2,t:'cater',c:'#8fd46c'},{id:'b16',s:'winter',n:'겨울 나방',r:3,t:'moth',c:'#b8a98a',c2:'#6b5a48'}];
 const FRUITS={apple:{n:'사과',c:'#e94b3c'},pear:{n:'배',c:'#d9cf5a'},peach:{n:'복숭아',c:'#ffa8a0'},orange:{n:'귤',c:'#f39a2b'},cherry:{n:'체리',c:'#c9283a'},coconut:{n:'코코넛',c:'#8a5a3b'}};
-const CROPS={tomato:{n:'토마토',v:40},carrot:{n:'당근',v:30},sunflower:{n:'해바라기',v:50},berry:{n:'딸기',v:45},pumpkin:{n:'호박',v:70}};
+const CROPS={tomato:{n:'토마토',v:80},carrot:{n:'당근',v:60},sunflower:{n:'해바라기',v:100},berry:{n:'딸기',v:90},pumpkin:{n:'호박',v:140}};
 const STG=['씨앗','새싹','줄기','꽃','수확'];
 const MARKS=[{id:'star',n:'별 책갈피',c:'#f2b632'},{id:'moon',n:'달 책갈피',c:'#7f8fe8'},{id:'whale',n:'고래 책갈피',c:'#3fa3cf'},{id:'leaf',n:'나뭇잎 책갈피',c:'#5fae45'},{id:'cat',n:'고양이 책갈피',c:'#8e96a3'},{id:'crown',n:'왕관 책갈피',c:'#d99a1c'},{id:'feather',n:'깃털 책갈피',c:'#e98aa6'},{id:'rainbow',n:'무지개 책갈피',c:'#9a6fd8'}];
 const MISSIONS={
@@ -903,7 +904,7 @@ const WELCOME=()=>({id:'m0',from:'솔이',title:'하늘섬에 온 걸 환영해!
 function blank(o){return{id:o.id,name:o.name,island:o.island||'하늘',g:+o.g||3,cls:+o.cls||1,num:+o.num||1,grade:gradeBand(+o.g||3),look:o.look||{...DEFAULT_LOOK},sound:true,tutorial:false,rev:0,
   money:300,miles:0,bait:1,cans:1,tickets:0,books:[],readLogs:[],walkLogs:[],reviews:[],posted:[],
   bag:{fish:{},bug:{},fruit:{},crop:{},mark:{}},dex:{fish:{},bug:{},mark:{}},donated:{fish:{},bug:{}},bigFish:[],
-  plots:[null,null,null,null,null,null],animals:{},order:[],met:{},doneDays:[],waiting:null,moved:[],house:0,owned:{bed:1},placed:{},wall:'cream',floor:'wood',skins:['cream','wood'],lightsOff:false,rankGot:0,
+  plots:[null,null,null,null,null,null],animals:{},order:[],met:{},doneDays:[],waiting:null,moved:[],house:0,owned:{bed:1},placed:{},wall:'cream',floor:'wood',skins:['cream','wood'],lightsOff:false,rankGot:0,rateBest:0,
   ground:[],fruitAt:{},yard:{},mail:[WELCOME()],day:null,tasks:{},gotGifts:[],pendClaim:[]}}
 function freeSlot(s){const used=new Set(Object.values(s.animals).map(a=>a.slot));for(let i=0;i<SLOTS.length;i++)if(!used.has(i))return i;return null}
 function addAnimal(s,id,date,fr){s.animals[id]={slot:freeSlot(s),since:date||TODAY(),fr:fr==null?30:fr,gifts:{}};s.order=s.order.filter(x=>x!==id);s.order.push(id);s.met[id]=1}
@@ -951,6 +952,7 @@ function ensureDay(){const t=TODAY();if(S.day&&S.day.date===t)return;const prev=
     S.pendingLeave=(S.pendingLeave||[]).concat(gone)}}
 const addBag=(k,id,n=1)=>{const o=S.bag[k];o[id]=(o[id]||0)+n;if(o[id]<=0)delete o[id]};
 const fruitLeft=o=>{const d=(S.fruitAt||{})[o.id];return d?Math.max(0,RULE.fruitDays-daysBetween(d,TODAY())):0};
+const doneBooks=()=>S.books.filter(b=>b.done).length;
 const readToday=()=>S.readLogs.some(r=>r.date===TODAY());
 const W=()=>VIS?VIS.st:S;
 let VIS=null;
@@ -1287,10 +1289,10 @@ PANELS.book=function(){
   const n=S.doneDays.length,r=n%RULE.daysPerFriend;
   return `<div class="top"><div><h2>완성한 날 ${n}일</h2><p class="hint" style="margin:4px 0 0">출석 + 읽기 + 걷기 + 쓰기를 모두 하면 하루 완성 · ${RULE.daysPerFriend}일마다 새 친구가 이사 와요</p></div><div class="stamps">${Array.from({length:RULE.daysPerFriend},(_,i)=>`<div class="stamp ${i<r?'on':''}"><b>${i+1}일</b><span>${i<r?'완성':'·'}</span></div>`).join('')}</div></div>
 ${chkStrip()}
-<p class="hint">${g.pagesPerBait}쪽 읽을 때마다 미끼 1개 (하루 최대 ${RULE.maxBaitPerDay}개 · 오늘 ${S.day.bait}개 받음) · 책을 끝까지 읽으면 도토리 ${RULE.finishBookReward}개와 박물관 책 대어!</p>
+<p class="hint">${g.pagesPerBait}쪽 읽을 때마다 미끼 1개 (하루 최대 ${RULE.maxBaitPerDay}개 · 오늘 ${S.day.bait}개 받음) · 독서 통장은 내 독서 기록을 남기는 곳이에요.</p>
 <div class="g2"><div class="box">${(!reading.length||ui.readAdd)?addForm:`<span class="lb" style="margin-top:0">읽은 책을 골라요</span><div class="tiles">${reading.map(x=>`<button class="tile" data-act="readPick" data-id="${esc(x.id)}" aria-pressed="${x.id===ui.readSel}"><i style="--bc:${GENRES[x.genre].c}"></i><b>${esc(x.title)}</b><span class="hint">${x.read}/${x.total}쪽</span></button>`).join('')}<button class="tile" data-act="readAdd"><i style="--bc:#c3b38f"></i><b>새 책 등록</b></button></div>${readForm}`}</div>
 <div class="pass"><header><h3>하늘초 독서 통장</h3><span>예금주 ${esc(S.name)}</span></header>
-<div class="sum"><div><b>${new Set(S.readLogs.map(r=>r.date)).size}</b><small>기록한 날</small></div><div><b>${S.books.length}</b><small>등록한 책</small></div><div><b>${S.bigFish.length}</b><small>다 읽은 책</small></div><div><b>${fmt(pages)}</b><small>읽은 쪽</small></div></div>
+<div class="sum"><div><b>${new Set(S.readLogs.map(r=>r.date)).size}</b><small>기록한 날</small></div><div><b>${S.books.length}</b><small>등록한 책</small></div><div><b>${doneBooks()}</b><small>다 읽은 책</small></div><div><b>${fmt(pages)}</b><small>읽은 쪽</small></div></div>
 ${rows.length?`<div class="entries">${rows.map(r=>`<article class="entry"><header><span class="d">${md(r.date)}</span><b>${esc(r.title)}</b>${r.author?`<span class="hint">${esc(r.author)}</span>`:''}<span class="n">${r.from}~${r.to}쪽</span></header>${r.feel?`<p>${esc(r.feel)}</p>`:''}${r.quote?`<blockquote>${esc(r.quote)}</blockquote>`:''}</article>`).join('')}</div>`:'<p style="padding:18px">아직 기록이 없어요.</p>'}</div></div>`;
 };
 PANELS.walk=function(){const mn=S.grade==='low'?[8,5]:[15,10];const f1=ui.d['w-exp']||'',f2=ui.d['w-feel']||'',done=S.walkLogs.some(w=>w.date===TODAY());
@@ -1340,7 +1342,7 @@ PANELS.miles=function(){ensureDay();const mi=FURN.filter(f=>f.mile),n=S.doneDays
 <div><h3 style="margin-top:0">마일 교환소 · ${fmt(S.miles)} 마일</h3><div class="grid">${mi.map(f=>`<div class="item"><svg viewBox="0 0 60 60" aria-hidden="true">${f.d}</svg><b>${f.n}</b><small>가진 것 ${S.owned[f.id]||0}개</small><button class="btn sm" data-act="mbuy" data-id="${f.id}" ${S.miles<f.mile?'disabled':''}>${f.mile} 마일</button></div>`).join('')}</div></div></div>`};
 PANELS.log=function(){const tab=ui.logTab;
   const tabs=`<div class="tabs">${[['read','읽기'],['walk','걷기'],['review','독후활동']].map(([k,n])=>`<button data-act="logtab" data-k="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}</div>`;
-  const sum=`<p class="hint">등록한 책 ${S.books.length}권 (다 읽은 책 ${S.bigFish.length}권) · 읽은 쪽 ${fmt(S.readLogs.reduce((a,b)=>a+b.pages,0))}쪽 · 걷기 기록 ${S.walkLogs.length}번 · 독후활동 ${S.reviews.length}개 · 완성한 날 ${S.doneDays.length}일</p>`;
+  const sum=`<p class="hint">등록한 책 ${S.books.length}권 (다 읽은 책 ${doneBooks()}권) · 읽은 쪽 ${fmt(S.readLogs.reduce((a,b)=>a+b.pages,0))}쪽 · 걷기 기록 ${S.walkLogs.length}번 · 독후활동 ${S.reviews.length}개 · 완성한 날 ${S.doneDays.length}일</p>`;
   let body='';
   if(tab==='read')body=S.readLogs.length?`<div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>책</th><th>쪽</th><th>느낀 점 · 인상 깊었던 문장</th></tr></thead><tbody>${[...S.readLogs].reverse().map(l=>`<tr><td class="d" data-l="날짜">${esc(l.date)}</td><td class="bk" data-l="책">${esc(l.title)}${l.author?`<br><span class="hint">${esc(l.author)}</span>`:''}</td><td data-l="쪽">${l.from}~${l.to} (${l.pages}쪽)</td><td data-l="느낀 점" class="pre">${esc(l.feel||'')}${l.quote?`<br><span class="hint">“${esc(l.quote)}”</span>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">아직 기록이 없어요.</p>';
   if(tab==='walk')body=S.walkLogs.length?`<div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>어디서</th><th>경험 · 느낌</th></tr></thead><tbody>${[...S.walkLogs].reverse().map(l=>`<tr><td class="d" data-l="날짜">${esc(l.date)}</td><td data-l="어디서">${esc(l.place||l.where||'')}</td><td data-l="기록" class="pre">${esc(l.exp||'')}<br><span class="hint">${esc(l.feel||'')}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">아직 기록이 없어요.</p>';
@@ -1374,7 +1376,7 @@ PANELS.house=function(){const sc=homeScore(),next=[60,160,320,520,800][sc.stars]
   return `${dlgBox(KEEP,say)}${outBox}<h3>집 늘리기 (상점의 버비에게)</h3><div class="houses">${HOUSES.map((h,i)=>`<div class="hcard ${i===S.house?'on':''} ${i<S.house?'past':''}"><svg viewBox="${i===4?'-130 -268 260 276':'-110 -225 220 232'}" aria-hidden="true">${houseSVG(i,false)}</svg><b class="jua">${i+1}단계 ${h.n}</b><small>방 ${h.C}×${h.R}칸 · ${i?fmt(h.cost)+' 도토리':'처음 집'}</small>${i===S.house?'<em>지금 집</em>':''}</div>`).join('')}</div>
 <h3>집 평가</h3><div class="row"><span class="pill" style="font-size:22px;color:#e0a21e">${'★'.repeat(sc.stars)}${'☆'.repeat(5-sc.stars)}</span><span class="pill">${fmt(sc.total)}점</span>${next?`<span class="hint">다음 별까지 ${fmt(next-sc.total)}점</span>`:''}</div>
 <div class="scroll" style="margin-top:10px"><table><thead><tr><th>항목</th><th class="n">점수</th><th>계산</th></tr></thead><tbody>${sc.parts.map(([n,val,h])=>`<tr><td>${n}</td><td class="n">${fmt(val)}</td><td class="hint">${h}</td></tr>`).join('')}</tbody></table></div>
-<p style="margin-top:12px"><button class="btn warm" data-act="rate" ${S.day.rated?'disabled':''}>${S.day.rated?'오늘은 평가를 받았어요':'오늘의 평가 받기 (별 1개당 도토리 100)'}</button></p><p class="hint">별 3·4·5개를 처음 받으면 특별한 가구를 선물로 받아요.</p>
+<p style="margin-top:12px"><button class="btn warm" data-act="rate">집 평가 받기</button></p><p class="hint">처음으로 얻은 별 1개마다 도토리 ${fmt(RULE.rateStar)}개를 한 번만 받아요. 지금까지 받은 별 ${S.rateBest||0}개.</p><p class="hint">별 3·4·5개를 처음 받으면 특별한 가구를 선물로 받아요.</p>
 <h3>가구 세트</h3>${SETS.map(st=>{const pr=setProgress(st),n=pr.filter(Boolean).length;return `<div class="task ${n===pr.length?'done':''}"><div class="bar"><b>${st.n}</b> <span class="hint">${n}/${pr.length}</span><div class="hint">${st.need.map((k,i)=>`${pr[i]?'✔':'○'} ${NEED_NAME(k)}`).join(' · ')}</div></div></div>`}).join('')}`};
 function loadGuest(target){ui.guest={loading:true,target};api('guestbook',{...auth(),target}).then(r=>{ui.guest=r.ok?{list:r.list,target}:{error:r.error,target};if(ui.app==='mail'||ui.custom)rerender()})}
 const guestList=G0=>!G0||G0.loading?'<p class="hint">불러오는 중…</p>':G0.error?`<p class="hint">${esc(G0.error)}</p>`:G0.list.length?`<div class="gb">${G0.list.map(g=>`<article><b class="jua">${esc(g.fromName)}</b> <span class="hint">${esc(g.fromIsland)} 섬 · ${md(g.date)}</span><p>${esc(g.text)}</p></article>`).join('')}</div>`:'<p class="hint">아직 방명록이 비어 있어요.</p>';
@@ -1400,7 +1402,7 @@ PANELS.manual=function(){const g=G();return `<p class="hint">책을 읽고, 걷�
 <h3>친밀도</h3>${flow(['말 걸기',`하루 첫 대화 +${RULE.frTalk}`],['독후활동',`+${RULE.frMission}`],['열매 선물',`+${RULE.frFruit}`],['하트 4·7·10개','선물을 받아요'])}
 <p class="hint">하루 동안 말을 걸지 않은 친구는 친밀도가 ${RULE.frLoss}씩 내려가요. 0이 되면 편지를 남기고 섬을 떠나요. 마을이 꽉 찼을 때 새 친구가 오면, 친밀도가 ${RULE.frLeaveFull}보다 낮은 친구 중 가장 서운한 친구가 이사 가요. 모두 친하면 새 친구는 자리가 날 때까지 기다려요.</p>
 <h3>읽기 → 미끼 → 낚시</h3>${flow(['책 읽기',`${g.pagesPerBait}쪽마다`],['미끼 1개',`하루 ${RULE.maxBaitPerDay}개까지`],['물가에서 낚시','찌가 쏙 들어가면 A'],['물고기','팔거나 기증'])}
-<p class="hint">낚시터마다 물고기가 달라요: 이야기 강(동화·소설) · 지식 바다(과학·정보) · 역사 호수(역사·인물) · 시 연못(그림책·동시). 책을 끝까지 읽으면 책 대어가 박물관에 전시되고 도토리 ${RULE.finishBookReward}개를 받아요.</p>
+<p class="hint">낚시터마다 물고기가 달라요: 이야기 강(동화·소설) · 지식 바다(과학·정보) · 역사 호수(역사·인물) · 시 연못(그림책·동시).</p>
 <h3>걷기 → 물뿌리개 → 텃밭</h3>${flow(['걷기','어디서 · 경험 · 느낌'],['물뿌리개 1개','하루 한 번'],['텃밭에 물 주기','4번이면 수확'])}
 <p class="hint">열매를 딴 나무는 ${RULE.fruitDays}일이 지나야 다시 열매가 열려요. 곤충은 가끔씩만 나타나고 하루 ${RULE.bugPerDay}마리까지 잡을 수 있어요. 잡은 것은 상점에서 조금씩 도토리로 바꿀 수 있어요.</p>
 <h3>글 나눔 게시판</h3><p class="hint">독서 통장에 쓴 느낀 점을 골라 같은 학년 친구들과 나눠요. 좋아요를 누르고, 매일 좋아요를 가장 많이 받은 글은 다음 날 도토리 100개를 받아요. 고운 말만 쓸 수 있어요.</p>
@@ -1429,7 +1431,7 @@ PANELS.island=function(){if(!ui.look)ui.look={...S.look};
 <div class="box" style="margin-top:12px"><h3 style="margin-top:0">다른 사람이 쓸 때</h3><p class="hint">학교 컴퓨터를 같이 쓴다면 다 하고 나서 꼭 나가기를 눌러 주세요.</p><button class="btn warm" data-act="logout">저장하고 나가기</button></div>
 <div class="box" style="margin-top:12px"><h3 style="margin-top:0">시간 미리 보기</h3><p class="hint">수업에서 낮과 밤을 보여 줄 때 써요.</p><button class="btn alt sm" data-act="time">시간: ${{real:'영종구 실제 시각',day:'항상 낮',night:'항상 밤'}[TIMEMODE]} (눌러서 바꾸기)</button></div></div></div>`};
 function mirrorSheet(){ui.app=null;ui.custom=mirrorSheet;if(!ui.look)ui.look={...S.look};sheet('거울 앞에서 꾸미기',`<form data-form="mirror">${lookBox(ui.look)}<p style="margin-top:14px"><button class="btn" type="submit">이 모습으로 할래요</button></p></form>`,'#9a6fd8')}
-function shelfSheet(){ui.app=null;ui.custom=shelfSheet;sheet('내 책장',`<p class="hint">등록한 책 ${S.books.length}권 · 다 읽은 책 ${S.bigFish.length}권 · 읽은 쪽 ${fmt(S.readLogs.reduce((a,b)=>a+b.pages,0))}쪽</p>${S.books.length?[...S.books].reverse().map(b=>`<div class="task"><span class="tile" style="border:0;padding:0;background:none"><i style="--bc:${GENRES[b.genre].c}"></i></span><div class="bar"><b>${esc(b.title)}</b> <span class="hint">${GENRES[b.genre].n}</span><div class="meter"><i style="width:${Math.min(100,Math.round(b.read/b.total*100))}%"></i></div><span class="hint">${b.read}/${b.total}쪽${b.done?' · 다 읽음':''}</span></div></div>`).join(''):'<p class="hint">아직 책이 없어요.</p>'}`,'#9b6337')}
+function shelfSheet(){ui.app=null;ui.custom=shelfSheet;sheet('내 책장',`<p class="hint">등록한 책 ${S.books.length}권 · 다 읽은 책 ${doneBooks()}권 · 읽은 쪽 ${fmt(S.readLogs.reduce((a,b)=>a+b.pages,0))}쪽</p>${S.books.length?[...S.books].reverse().map(b=>`<div class="task"><span class="tile" style="border:0;padding:0;background:none"><i style="--bc:${GENRES[b.genre].c}"></i></span><div class="bar"><b>${esc(b.title)}</b> <span class="hint">${GENRES[b.genre].n}</span><div class="meter"><i style="width:${Math.min(100,Math.round(b.read/b.total*100))}%"></i></div><span class="hint">${b.read}/${b.total}쪽${b.done?' · 다 읽음':''}</span></div></div>`).join(''):'<p class="hint">아직 책이 없어요.</p>'}`,'#9b6337')}
 
 /* ================= mission (독후활동) ================= */
 function missionKey(a){if(S.grade==='low')return LOW_MISSIONS[hash(TODAY()+a.id)%LOW_MISSIONS.length];return a.m2[hash(TODAY()+a.id)%a.m2.length]}
@@ -1459,8 +1461,8 @@ function museumSheet(){ui.app=null;ui.custom=museumSheet;
   const say=(canF.length||canB.length)?'오, 아직 박물관에 없는 걸 가져왔구나! 기증해 주겠니?':'물고기와 곤충을 처음 잡으면 꼭 가져와 줘. 다 읽은 책의 대어도 여기 전시된단다.';
   sheet('기증 코너 · 박물관',`${dlgBox(HOST,say)}
 ${(canF.length||canB.length)?`<div class="grid">${canF.map(id=>{const f=FISH.find(x=>x.id===id);return `<div class="item"><svg viewBox="0 0 60 60" aria-hidden="true">${fishSVG(f)}</svg><b>${f.n}</b><button class="btn sm" data-act="donate" data-k="fish" data-id="${id}">기증하기</button></div>`}).join('')}${canB.map(id=>{const b=BUGS.find(x=>x.id===id);return `<div class="item"><svg viewBox="0 0 60 60" aria-hidden="true">${bugSVG(b)}</svg><b>${b.n}</b><button class="btn sm" data-act="donate" data-k="bug" data-id="${id}">기증하기</button></div>`}).join('')}</div>`:''}
-<p class="hint" style="margin-top:12px">기증한 전시물 ${nD}/${FISH.length+BUGS.length} · 다 읽은 책 ${S.bigFish.length}권</p>
-<h3>책 대어관 <span class="hint">다 읽은 책</span></h3>${S.bigFish.length?`<div class="grid">${S.bigFish.map(b=>`<div class="item gold"><svg viewBox="0 0 60 60" aria-hidden="true">${fishSVG({s:'whale',c:GENRES[b.g]?GENRES[b.g].c:'#6fa8dc'})}</svg><b>${esc(b.title)}</b><small>${esc(b.date||'')}</small></div>`).join('')}</div>`:'<p class="hint">책을 끝까지 읽으면 그 책 이름의 대어가 전시돼요.</p>'}
+<p class="hint" style="margin-top:12px">기증한 전시물 ${nD}/${FISH.length+BUGS.length} · 다 읽은 책 ${doneBooks()}권</p>
+
 <h3>어류관</h3>${Object.entries(ZONES).map(([z,Zn])=>`<p class="hint" style="margin:6px 0">${Zn.n}</p><div class="grid">${FISH.filter(f=>f.z===z).map(f=>slot(f,'fish',fishSVG(f))).join('')}</div>`).join('')}
 <h3>곤충관</h3>${Object.entries(SEASONS).map(([s,n])=>`<p class="hint" style="margin:6px 0">${n}${s===SEASON?' (지금 나와요)':''}</p><div class="grid">${BUGS.filter(b=>b.s===s).map(b=>slot(b,'bug',bugSVG(b))).join('')}</div>`).join('')}`,'#3f9a8c')}
 
@@ -1541,8 +1543,7 @@ function recordRead(page,o){
   const earn=Math.max(0,Math.min(RULE.maxBaitPerDay,Math.floor(d.pages/g.pagesPerBait))-d.bait);d.bait+=earn;S.bait+=earn;
   let msg=`${pages}쪽 기록! ${earn?`미끼 ${earn}개를 줄게. 물가에서 낚시해 봐.`:d.bait>=RULE.maxBaitPerDay?'오늘 미끼는 다 받았어.':`조금만 더 읽으면 미끼가 생겨.`}`;
   const wrote=len(o.feel)>=g.feel;if(wrote)msg+=' 느낀 점도 정성껏 썼구나!';else if(!S.day.chk.write)msg+=` 느낀 점을 ${g.feel}자 이상 쓰면 오늘의 ‘쓰기’도 완료돼.`;
-  if(b.read>=b.total&&!b.done){b.done=true;b.doneDate=TODAY();S.bigFish.push({title:b.title,date:TODAY(),g:b.genre});S.money+=RULE.finishBookReward;
-    celebrate(fishSVG({s:'whale',c:GENRES[b.genre].c}),`『${b.title}』 다 읽었다!`,`책 대어가 박물관에 전시돼요 · 도토리 ${RULE.finishBookReward}`);msg=`끝까지 읽었구나! 정말 대단해. `+msg}
+  if(b.read>=b.total&&!b.done){b.done=true;b.doneDate=TODAY();msg=`『${b.title}』${josa(b.title,'을','를')} 끝까지 읽었구나! 독서 통장에 ‘다 읽음’으로 기록해 둘게. `+msg}
   save();hud();closeSheet();checkTasks();talk({who:HOST,text:msg},()=>{tick('read');if(wrote)tick('write');afterIdle()});
 }
 /* 낚시 */
@@ -1656,7 +1657,7 @@ function useFurn(o){const id=o.f,Fi=FURNBY(id),act=actionOf(id),cx=(o.x+.5)*T,cy
   if(act==='globe'){notes(cx,cy,'✦');talk({text:FACTS[Math.floor(Math.random()*FACTS.length)]});return}
   if(act==='scope'){notes(cx,cy,'★');toast('','밤하늘의 별을 봤어요. 반짝반짝!');return}
   if(act==='mirror'){ui.look={...S.look};mirrorSheet();return}
-  if(act==='trophy'){talk({text:`지금까지 읽은 쪽 ${fmt(S.readLogs.reduce((a,b)=>a+b.pages,0))}쪽, 다 읽은 책 ${S.bigFish.length}권, 완성한 날 ${S.doneDays.length}일!`});return}
+  if(act==='trophy'){talk({text:`지금까지 읽은 쪽 ${fmt(S.readLogs.reduce((a,b)=>a+b.pages,0))}쪽, 다 읽은 책 ${doneBooks()}권, 완성한 날 ${S.doneDays.length}일!`});return}
   if(act==='tank'||act==='case'){notes(cx,cy,act==='tank'?'○':'✦');toast('',`${Fi.n}을 구경했어요`);return}
   notes(cx,cy,'✦');toast('',`${Fi.n}${josa(Fi.n,'이','가')} 참 예뻐요`)}
 function notes(x,y,txt){for(let k=0;k<4;k++)PARTS.push({k:'note',txt,x:x+(Math.random()-.5)*30,y:y-10,vx:(Math.random()-.5)*20,vy:-40,t:-k*.2,life:1.4})}
@@ -1967,7 +1968,7 @@ function titleCard(){const me=ME&&ME.id?ME.id.split('-'):null;
 <form data-form="login" class="login"><h2>${me?'다른 번호로 들어가기':'내 섬에 들어가기'}</h2><div class="row3"><label>학년<select name="g" id="lg-g">${gradeOpts(ui.lg||3)}</select></label><label>반<select name="c" id="lg-c">${classOpts(ui.lg||3,1)}</select></label><label>번호<input name="n" type="number" min="1" max="60" required inputmode="numeric"></label></div>
 <label>비밀번호 (숫자 4자리)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="current-password"></label><button class="btn enter" type="submit">섬으로 들어가기</button></form>
 <div class="row" style="gap:8px"><button class="btn alt" style="flex:1" data-act="register">처음 왔어요</button><button class="btn purple" style="flex:1" data-act="teach">선생님 관리</button></div>
-${NET.remote?'':`<button class="btn warm" style="width:100%;margin-top:10px" data-act="demo">예시 섬 구경하기</button><p class="hint" style="margin:10px 0 0;text-align:center">지금은 <b>예시 모드</b>예요. 기록이 이 기기에만 저장돼요.<br>예시 학생: 3학년 1반 1번 · 비밀번호 0000 / 선생님 비밀번호 0000</p>`}`}
+${NET.remote?'':`<button class="btn warm" style="width:100%;margin-top:10px" data-act="demo">예시 섬 구경하기</button><p class="hint" style="margin:10px 0 0;text-align:center">지금은 <b>예시 모드</b>예요. 기록이 이 기기에만 저장돼요.<br>예시 학생: 3학년 1반 1번 · 비밀번호 0000 / 선생님 비밀번호 0000</p>`}<p class="hint" style="margin:10px 0 0;text-align:center;opacity:.7">화면 버전 ${APP_VERSION}${NET.remote?' · 학교 서버 연결':''}</p>`}
 function regSheet(){ui.app=null;ui.custom=regSheet;if(!ui.look)ui.look={...DEFAULT_LOOK};const g=ui.rg||3;
   sheet('새 주민 등록',`<form data-form="reg"><div class="row3"><label>학년<select name="g" id="rg-g">${gradeOpts(g)}</select></label><label>반<select name="c">${classOpts(g,ui.rc||1)}</select></label><label>번호<input name="n" type="number" min="1" max="60" required value="${v('rg-n')}" id="rg-n"></label></div>
 <div class="row2"><div class="field"><label for="n-name">내 이름</label><input id="n-name" name="name" maxlength="12" value="${v('n-name')}" placeholder="예) 김하늘" required></div><div class="field"><label for="n-isl">섬 이름</label><input id="n-isl" name="island" maxlength="12" value="${v('n-isl')}" placeholder="예) 반짝" required></div></div>
@@ -2024,7 +2025,7 @@ function teachStudent(){const D=TU.det;if(!TU.sel)return '<p class="hint">‘우
   if(!st)return `<h2>${esc(s.name)} <span class="hint">${s.cls}반 ${s.num}번 · 비밀번호 ${esc(s.pin)}</span></h2>${quick}<p class="hint">아직 섬에 들어온 기록이 없어요.</p>`;
   const live=st.order.map(id=>ANI.find(a=>a.id===id)).filter(Boolean);
   return `<h2>${esc(s.name)} <span class="hint">${s.cls}반 ${s.num}번 · ${esc(s.island)} 섬 · 비밀번호 ${esc(s.pin)} · 최근 접속 ${ago(s.last)}</span></h2>
-<div class="row" style="margin-bottom:8px"><span class="pill">${ACORN}<b>${fmt(st.money)}</b></span><span class="pill">완성한 날 <b>${st.doneDays.length}</b></span><span class="pill">책 <b>${st.books.length}</b> · 다 읽음 <b>${st.bigFish.length}</b></span><span class="pill">읽은 쪽 <b>${fmt(st.readLogs.reduce((a,b)=>a+b.pages,0))}</b></span><span class="pill">걷기 <b>${st.walkLogs.length}</b></span><span class="pill">집 <b>${st.house+1}단계 ${HOUSES[st.house].n}</b></span><span class="pill">마일 <b>${fmt(st.miles)}</b></span></div>${quick}
+<div class="row" style="margin-bottom:8px"><span class="pill">${ACORN}<b>${fmt(st.money)}</b></span><span class="pill">완성한 날 <b>${st.doneDays.length}</b></span><span class="pill">책 <b>${st.books.length}</b> · 다 읽음 <b>${st.books.filter(b=>b.done).length}</b></span><span class="pill">읽은 쪽 <b>${fmt(st.readLogs.reduce((a,b)=>a+b.pages,0))}</b></span><span class="pill">걷기 <b>${st.walkLogs.length}</b></span><span class="pill">집 <b>${st.house+1}단계 ${HOUSES[st.house].n}</b></span><span class="pill">마일 <b>${fmt(st.miles)}</b></span></div>${quick}
 <h3>동물 친구 (${live.length}/${RULE.maxAnimals})</h3>${live.length?`<div class="row">${live.map(a=>`<span class="pill">${esc(a.n)} · 친밀도 ${st.animals[a.id].fr}</span>`).join('')}</div>`:'<p class="hint">없음</p>'}
 <h3>독서 통장 (${st.readLogs.length})</h3>${st.readLogs.length?`<div class="scroll"><table class="tt"><thead><tr><th>날짜</th><th>책 · 글쓴이</th><th>쪽</th><th>느낀 점</th><th>인상 깊었던 문장</th></tr></thead><tbody>${[...st.readLogs].reverse().map(r=>`<tr><td>${esc(r.date)}</td><td><b>${esc(r.title)}</b><br><span class="hint">${esc(r.author||'')}</span></td><td>${r.from}~${r.to}</td><td class="pre">${esc(r.feel||'')}</td><td class="pre">${esc(r.quote||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">없음</p>'}
 <h3>걷기 기록 (${st.walkLogs.length})</h3>${st.walkLogs.length?`<div class="scroll"><table class="tt"><thead><tr><th>날짜</th><th>장소</th><th>경험</th><th>느낌</th></tr></thead><tbody>${[...st.walkLogs].reverse().map(w=>`<tr><td>${esc(w.date)}</td><td>${esc(w.place||w.where||'')}</td><td class="pre">${esc(w.exp||'')}</td><td class="pre">${esc(w.feel||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">없음</p>'}
@@ -2064,8 +2065,9 @@ const ACT={
   fly:b=>fly(b.dataset.id),
   placeout:b=>placeOut(b.dataset.id),
   mbuy:b=>{const Fi=FURNBY(b.dataset.id);if(!Fi||S.miles<Fi.mile)return;S.miles-=Fi.mile;S.owned[Fi.id]=(S.owned[Fi.id]||0)+1;save();hud();jingle();toast(MILE,`${Fi.n} 교환 완료`);rerender()},
-  rate:()=>{if(S.day.rated)return;const sc=homeScore();S.day.rated=true;S.money+=sc.stars*100;let gift=null;for(let st=3;st<=sc.stars;st++){if((S.rankGot||0)<st){S.rankGot=st;gift=RANK_GIFTS[st];S.owned[gift]=(S.owned[gift]||0)+1}}save();hud();rerender();
-    if(gift)QUEUE.push({kind:'gift',id:gift,title:`집 평가 별 ${sc.stars}개!`,msg:`${FURNBY(gift).n}을(를) 선물로 받았어요. 도토리 ${sc.stars*100}개도 받았어요.`});else celebrate(`<path d="M30 8l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2Z" fill="#f7c948"/>`,`집 평가 별 ${sc.stars}개!`,sc.stars?`도토리 ${sc.stars*100}개를 받았어요`:'가구를 놓고 내일 다시 받아 봐요')},
+  rate:()=>{const sc=homeScore(),best=S.rateBest||0,gain=Math.max(0,sc.stars-best),pay=gain*RULE.rateStar;S.rateBest=Math.max(best,sc.stars);S.money+=pay;let gift=null;for(let st=3;st<=sc.stars;st++){if((S.rankGot||0)<st){S.rankGot=st;gift=RANK_GIFTS[st];S.owned[gift]=(S.owned[gift]||0)+1}}save();hud();rerender();
+    const msg=pay?`처음 얻은 별 ${gain}개! 도토리 ${fmt(pay)}개를 받았어요.`:sc.stars?`지금 별 ${sc.stars}개예요. 이미 보상을 받은 별이라 도토리는 없어요. 별을 더 모으면 새로 받아요!`:'가구를 놓고 다시 평가받아 봐요.';
+    if(gift)QUEUE.push({kind:'gift',id:gift,title:`집 평가 별 ${sc.stars}개!`,msg:`${FURNBY(gift).n}을(를) 선물로 받았어요. ${msg}`});else celebrate(`<path d="M30 8l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2Z" fill="#f7c948"/>`,`집 평가 별 ${sc.stars}개!`,msg);afterIdle()},
   shoptab:b=>shopSheet(b.dataset.k),
   shopcat:b=>{ui.shopCat=b.dataset.k;shopSheet()},
   buy:b=>{buyFurn(b.dataset.id);shopSheet()},
