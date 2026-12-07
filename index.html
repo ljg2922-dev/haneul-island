@@ -403,7 +403,7 @@ function HSCore(db,opt){
   return function(p){var f=A[p&&p.action];if(!f)return err('알 수 없는 요청');try{return f(p)}catch(e){return err('서버 오류('+p.action+'): '+String(e&&e.message||e))}};
 }
 /* ================= 설정 ================= */
-const SERVER_URL='https://script.google.com/macros/s/AKfycbwvR0h4N4DgRfbVWkDX56Smj-ybwTTVYqlvyHXKEBL3zAbyj30gHD7cjlNKJqKvFUi68Q/exec';  // 구글 앱스 스크립트 웹 앱 주소를 여기에 붙여 넣으세요. 비워 두면 예시 모드로 돌아가요.
+const SERVER_URL='https://script.google.com/macros/s/AKfycbxA21ozFhOyxfl3fSHhcYRd7VK_cDkFdjd754YS1x83vxLxV9-Afc21zhGrECxi4FJHQQ/exec';  // 구글 앱스 스크립트 웹 앱 주소를 여기에 붙여 넣으세요. 비워 두면 예시 모드로 돌아가요.
 const APP_VERSION='2026-12-07-v8';
 const PLACE={name:'인천 영종구',lat:37.4925,lon:126.5136};
 const SCHOOL={grades:[1,2,3,4,5,6],classes:g=>g===6?8:9};
