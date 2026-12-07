@@ -202,7 +202,7 @@ button.item{cursor:pointer}
 .catch svg{width:96px;height:96px;display:block;margin:0 auto}
 .catch b{display:block;font-family:Jua;font-weight:400;font-size:24px}
 .catch span{font-size:15px;color:var(--soft)}
-.toasts{position:fixed;z-index:9;right:12px;top:64px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
+.toasts{position:fixed;z-index:60;right:12px;top:64px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
 .toast{background:var(--paper);border-radius:999px;padding:5px 14px 5px 8px;font-family:Jua;font-size:16px;display:flex;gap:6px;align-items:center;box-shadow:0 3px 0 rgb(0 0 0/.18);animation:tin .35s ease-out;max-width:92vw}
 .toast svg{width:24px;height:24px;flex:none}
 @keyframes tin{from{transform:translateX(40px);opacity:0}}
@@ -263,6 +263,7 @@ blockquote{margin:8px 0 0;padding:6px 12px;border-left:5px solid #f2b632;backgro
 .gb{display:grid;gap:8px}.gb article{background:#f2f6ff;border-radius:16px;padding:8px 14px;border:2px solid #cfdcf6}.gb p{margin:4px 0 0}
 .people.fr{display:grid;gap:8px}
 .pre{white-space:pre-wrap}
+.tnote{margin:0 0 12px;padding:10px 14px;border-radius:14px;font-family:Jua;font-size:17px}.tnote.ok{background:#e3f6dc;color:#2f7a2a;border:2px solid #9fd48f}.tnote.bad{background:#fde6e3;color:#b23a2b;border:2px solid #f2a99e}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}.tcell{display:grid;gap:4px;justify-items:start;background:#fffdf6;border:2px solid var(--line);border-radius:14px;padding:8px 10px}.tcell b{font-family:Jua;font-size:17px}.tcell small{color:var(--soft)}.tcell.on{border-color:#9a6fd8;background:#f6f0ff}
 .xmasbar{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;background:linear-gradient(90deg,#d6283e,#2f8f4e);color:#fff;border-radius:18px;padding:10px 16px;margin-bottom:10px}.xmasbar b{font-size:20px}
 .sheet .post header,.sheet .entry header,.pass .entry header,.teach .post header{background:none;padding:0;color:inherit;border-radius:0;box-shadow:none;position:static;min-height:0;justify-content:flex-start}
@@ -403,7 +404,7 @@ function HSCore(db,opt){
 }
 /* ================= 설정 ================= */
 const SERVER_URL='https://script.google.com/macros/s/AKfycbwvR0h4N4DgRfbVWkDX56Smj-ybwTTVYqlvyHXKEBL3zAbyj30gHD7cjlNKJqKvFUi68Q/exec';  // 구글 앱스 스크립트 웹 앱 주소를 여기에 붙여 넣으세요. 비워 두면 예시 모드로 돌아가요.
-const APP_VERSION='2026-12-07-v6';
+const APP_VERSION='2026-12-07-v8';
 const PLACE={name:'인천 영종구',lat:37.4925,lon:126.5136};
 const SCHOOL={grades:[1,2,3,4,5,6],classes:g=>g===6?8:9};
 
@@ -2004,10 +2005,14 @@ async function logout(){await syncNow();ME=null;try{localStorage.removeItem(KEY+
 
 /* ================= 선생님 관리 페이지 ================= */
 const TU={g:3,c:1,pw:'',master:false,admin:false,inClass:false,mode:'class',atab:'pw',tset:null,tab:'class',list:null,sel:null,det:null,rank:null,rankAll:false,posts:null,gift:{type:'acorn',amount:100,item:'',msg:''},pick:{},timer:null,confirm:null};
+const NEED_SERVER='2026-12-07-v6';
+const loginFail=r=>!r.version&&/연결/.test(r.error||'')?r.error:(!r.version||r.version<NEED_SERVER)?`서버(Code.gs)가 예전 버전이에요 (지금: ${r.version||'알 수 없음'}). 새 Code.gs를 저장하고 배포 관리에서 새 버전으로 배포해 주세요.`:(r.error||'들어갈 수 없어요');
+const tnote=()=>TU.note?`<p class="tnote ${TU.note.ok?'ok':'bad'}" role="status">${TU.note.ok?'✔ ':'✖ '}${esc(TU.note.text)}</p>`:'';
+const setNote=(ok,text)=>{TU.note={ok,text};renderTeach();const n=$('#teach .tnote');if(n)n.scrollIntoView({block:'nearest'})};
 const tApi=(a,p={})=>api(a,{grade:TU.g,cls:TU.c,tpw:TU.pw,admin:TU.admin,...p});
-function openTeach(){$('#teach').classList.remove('hide');renderTeach()}
+function openTeach(){$('#teach').classList.remove('hide');TU.sv=null;renderTeach();if(NET.remote)api('ping').then(r=>{TU.sv=r.ok?(r.version||'예전 버전'):'연결 안 됨';if(!TU.pw)renderTeach()})}
 function closeTeach(){clearInterval(TU.timer);$('#teach').classList.add('hide')}
-function teachLoad(tab){TU.tab=tab||TU.tab;clearInterval(TU.timer);
+function teachLoad(tab){if(tab&&tab!==TU.tab)TU.note=null;TU.tab=tab||TU.tab;clearInterval(TU.timer);
   if(TU.tab==='class'||TU.tab==='gift'){TU.list=null;tApi('tclass').then(r=>{TU.list=r.ok?r.list:[];TU.err=r.ok?'':r.error;renderTeach()})}
   if(TU.tab==='rank'){const go=()=>tApi('trank').then(r=>{TU.rank=r.ok?r.list:[];TU.rankAt=new Date();renderTeach()});go();TU.timer=setInterval(go,10000)}
   if(TU.tab==='posts'){TU.posts=null;tApi('tposts').then(r=>{TU.posts=r.ok?r:{posts:[],winners:[]};renderTeach()})}
@@ -2016,9 +2021,9 @@ function teachLoad(tab){TU.tab=tab||TU.tab;clearInterval(TU.timer);
   renderTeach()}
 const ago=t=>{if(!t)return '-';const m=Math.round((Date.now()-new Date(t))/6e4);return m<1?'방금':m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`};
 function renderTeach(){const el=$('#teach');
-  if(!TU.pw){const m=TU.mode;el.innerHTML=`<div class="tbox tlogin"><header><h1>선생님 관리 페이지</h1><button class="btn alt sm" data-act="tclose">닫기</button></header><div class="tabs"><button data-act="tmode" data-k="class" aria-pressed="${m==='class'}">담임 선생님</button><button data-act="tmode" data-k="admin" aria-pressed="${m==='admin'}">관리자</button></div>
+  if(!TU.pw){const m=TU.mode;el.innerHTML=`<div class="tbox tlogin"><header><h1>선생님 관리 페이지</h1><button class="btn alt sm" data-act="tclose">닫기</button></header><div class="tabs"><button data-act="tmode" data-k="class" aria-pressed="${m==='class'}">담임 선생님</button><button data-act="tmode" data-k="admin" aria-pressed="${m==='admin'}">관리자</button></div>${tnote()}
 ${m==='class'?`<form data-form="tlogin"><div class="row3"><label>학년<select name="g" id="tg-g">${gradeOpts(TU.g)}</select></label><label>반<select name="c">${classOpts(TU.g,TU.c)}</select></label><label>비밀번호<input name="pw" type="password" required autocomplete="current-password"></label></div><button class="btn enter" type="submit">들어가기</button></form><p class="hint">비밀번호를 잊으셨으면 관리자 선생님께 초기화를 요청해 주세요.</p>`
-:`<form data-form="alogin"><label>관리자 비밀번호<input name="pw" type="password" required autocomplete="current-password"></label><button class="btn enter purple" type="submit">관리자로 들어가기</button></form>`}</div>`;return}
+:`<form data-form="alogin"><label>관리자 비밀번호<input name="pw" type="password" required autocomplete="current-password"></label><button class="btn enter purple" type="submit">관리자로 들어가기</button></form>`}${NET.remote?`<p class="hint" style="margin-top:10px;opacity:.7">서버 상태: ${TU.sv?esc(TU.sv):'확인 중…'}</p>`:''}</div>`;return}
   if(TU.admin&&!TU.inClass)return renderAdmin();
   const tabs=[['class','우리 반'],['student','학생 보기'],['posts','글 나눔'],['rank','도토리 순위'],['gift','선물·권한'],['set','설정']];
   let body='';const L=TU.list;
@@ -2029,7 +2034,7 @@ ${m==='class'?`<form data-form="tlogin"><div class="row3"><label>학년<select n
   if(TU.tab==='gift')body=teachGift();
   if(TU.tab==='set')body=`<form class="box" data-form="tsetpw" style="max-width:520px"><h3 style="margin-top:0">${TU.g}학년 ${TU.c}반 비밀번호 바꾸기</h3><p class="hint">담임 선생님만 아는 비밀번호로 바꿔 주세요. (4~20자)</p><label>새 비밀번호<input name="pw" type="password" minlength="4" maxlength="20" required autocomplete="new-password"></label><label>새 비밀번호 한 번 더<input name="pw2" type="password" minlength="4" maxlength="20" required autocomplete="new-password"></label><button class="btn sm" type="submit">바꾸기</button><p class="hint" style="margin:10px 0 0">비밀번호를 잊으면 관리자 선생님이 초기화해 줄 수 있어요.</p></form>
 <div class="box" style="margin-top:12px;max-width:520px"><h3 style="margin-top:0">저장 위치</h3><p class="hint">${NET.remote?'구글 시트에 저장돼요.':'예시 모드예요. 이 브라우저에만 저장돼요.'}</p></div>`;
-  el.innerHTML=`<div class="tbox"><header><h1>${TU.g}학년 ${TU.c}반 관리 ${TU.admin?'<span class="pill">관리자</span>':''}</h1><div class="row">${TU.admin?'<button class="btn purple sm" data-act="tadmin">관리자 화면</button>':''}<button class="btn alt sm" data-act="tout">나가기</button><button class="btn alt sm" data-act="tclose">닫기</button></div></header><div class="tabs">${tabs.map(([k,n])=>`<button data-act="ttab" data-k="${k}" aria-pressed="${TU.tab===k}">${n}</button>`).join('')}</div>${TU.err?`<p class="hint">${esc(TU.err)}</p>`:''}${body}</div>`}
+  el.innerHTML=`<div class="tbox"><header><h1>${TU.g}학년 ${TU.c}반 관리 ${TU.admin?'<span class="pill">관리자</span>':''}</h1><div class="row">${TU.admin?'<button class="btn purple sm" data-act="tadmin">관리자 화면</button>':''}<button class="btn alt sm" data-act="tout">나가기</button><button class="btn alt sm" data-act="tclose">닫기</button></div></header><div class="tabs">${tabs.map(([k,n])=>`<button data-act="ttab" data-k="${k}" aria-pressed="${TU.tab===k}">${n}</button>`).join('')}</div>${tnote()}${TU.err?`<p class="hint">${esc(TU.err)}</p>`:''}${body}</div>`}
 function renderAdmin(){const el=$('#teach'),A=TU.atab,set=new Set(TU.tset||[]);
   const tabs=[['pw','선생님 비밀번호'],['class','반 관리 들어가기'],['bad','금지어'],['me','관리자 비밀번호']];let body='';
   if(A==='pw'){if(!TU.tset){tApi('tteachers').then(r=>{TU.tset=r.ok?r.list:[];renderTeach()})}
@@ -2039,7 +2044,7 @@ ${!TU.tset?'<p class="hint">불러오는 중…</p>':SCHOOL.grades.map(g=>`<h3>$
   if(A==='class')body=`<form class="box" data-form="aenter" style="max-width:520px"><p class="hint" style="margin-top:0">관리자는 모든 반의 학생 기록을 보고 선물을 줄 수 있어요.</p><div class="row3"><label>학년<select name="g" id="ae-g">${gradeOpts(TU.g)}</select></label><label>반<select name="c">${classOpts(TU.g,TU.c)}</select></label><label>&nbsp;<button class="btn" type="submit">들어가기</button></label></div></form>`;
   if(A==='bad'){if(TU.bad==null)tApi('tbad').then(r=>{TU.bad=r.ok?r.words:'';renderTeach()});body=`<form class="box" data-form="tbad" style="max-width:640px"><h3 style="margin-top:0">금지어 더하기</h3><p class="hint">기본 욕설 목록에 더해 막고 싶은 말을 쉼표로 적어요. 모든 글쓰기(독서 통장·걷기·게시판·방명록·이름)에 적용돼요.</p><textarea name="words" rows="4">${esc(TU.bad||'')}</textarea><button class="btn sm" type="submit" style="margin-top:8px">저장하기</button></form>`}
   if(A==='me')body=`<form class="box" data-form="tsetmaster" style="max-width:520px"><h3 style="margin-top:0">관리자 비밀번호 바꾸기</h3><p class="hint">관리자 비밀번호는 다른 선생님들께 알려 주지 마세요.</p><label>새 비밀번호<input name="pw" type="password" minlength="4" maxlength="20" required autocomplete="new-password"></label><label>새 비밀번호 한 번 더<input name="pw2" type="password" minlength="4" maxlength="20" required autocomplete="new-password"></label><button class="btn sm" type="submit">바꾸기</button></form>`;
-  el.innerHTML=`<div class="tbox"><header><h1>관리자 <span class="pill">관리자</span></h1><div class="row"><button class="btn alt sm" data-act="tout">나가기</button><button class="btn alt sm" data-act="tclose">닫기</button></div></header><div class="tabs">${tabs.map(([k,n])=>`<button data-act="atab" data-k="${k}" aria-pressed="${A===k}">${n}</button>`).join('')}</div>${body}</div>`}
+  el.innerHTML=`<div class="tbox"><header><h1>관리자 <span class="pill">관리자</span></h1><div class="row"><button class="btn alt sm" data-act="tout">나가기</button><button class="btn alt sm" data-act="tclose">닫기</button></div></header><div class="tabs">${tabs.map(([k,n])=>`<button data-act="atab" data-k="${k}" aria-pressed="${A===k}">${n}</button>`).join('')}</div>${tnote()}${body}</div>`}
 function teachStudent(){const D=TU.det;if(!TU.sel)return '<p class="hint">‘우리 반’에서 학생의 ‘보기’를 눌러 주세요.</p>';if(!D)return '<p class="hint">불러오는 중…</p>';if(D.error)return `<p class="hint">${esc(D.error)}</p>`;
   const s=D.student,st=D.state?fix(D.state):null;
   const quick=`<div class="row"><button class="btn sm" data-act="tquick" data-n="100">도토리 +100</button><button class="btn sm" data-act="tquick" data-n="500">도토리 +500</button><button class="btn sm" data-act="tquick" data-n="1000">도토리 +1,000</button><form data-form="tpin" class="row" style="gap:6px"><input name="pin" maxlength="4" pattern="[0-9]{4}" placeholder="새 비밀번호" style="width:110px" required><button class="btn alt sm" type="submit">비밀번호 바꾸기</button></form><button class="btn alt sm" data-act="tdelstu">${TU.confirm==='s'+s.id?'정말 삭제 (되돌릴 수 없어요)':'학생 삭제'}</button></div>`;
@@ -2110,17 +2115,17 @@ const ACT={
   time:()=>{TIMEMODE={real:'day',day:'night',night:'real'}[TIMEMODE];rerender();clockHud()},
   teach:()=>openTeach(),
   tclose:()=>closeTeach(),
-  tout:()=>{TU.pw='';TU.admin=false;TU.master=false;TU.inClass=false;TU.tset=null;TU.bad=null;TU.list=null;TU.det=null;TU.sel=null;closeTeach();openTeach()},
-  tmode:b=>{TU.mode=b.dataset.k;renderTeach()},
-  atab:b=>{TU.atab=b.dataset.k;TU.confirm=null;if(b.dataset.k==='pw')TU.tset=null;renderTeach()},
+  tout:()=>{TU.note=null;TU.pw='';TU.admin=false;TU.master=false;TU.inClass=false;TU.tset=null;TU.bad=null;TU.list=null;TU.det=null;TU.sel=null;closeTeach();openTeach()},
+  tmode:b=>{TU.mode=b.dataset.k;TU.note=null;renderTeach()},
+  atab:b=>{TU.atab=b.dataset.k;TU.confirm=null;TU.note=null;if(b.dataset.k==='pw')TU.tset=null;renderTeach()},
   tadmin:()=>{clearInterval(TU.timer);TU.inClass=false;TU.list=null;TU.det=null;TU.sel=null;renderTeach()},
-  treset:b=>{const id=b.dataset.id;if(TU.confirm!=='r'+id){TU.confirm='r'+id;return renderTeach()}TU.confirm=null;tApi('tresetteacher',{target:id}).then(r=>{toast('',r.ok?`${id.replace('-','학년 ')}반 비밀번호를 처음 비밀번호로 되돌렸어요`:r.error);TU.tset=null;renderTeach()})},
+  treset:b=>{const id=b.dataset.id;if(TU.confirm!=='r'+id){TU.confirm='r'+id;return renderTeach()}TU.confirm=null;tApi('tresetteacher',{target:id}).then(r=>{TU.tset=null;setNote(r.ok,r.ok?`${id.replace('-','학년 ')}반 비밀번호를 처음 비밀번호로 되돌렸어요`:r.error)})},
   ttab:b=>teachLoad(b.dataset.k),
   tsee:b=>{TU.sel=b.dataset.id;teachLoad('student')},
   trankall:b=>{TU.rankAll=b.dataset.v==='1';renderTeach()},
   tpick:b=>{TU.pick[b.dataset.id]=b.checked;const btn=$('#teach form[data-form=tgift] button[type=submit]');if(btn)btn.textContent=`고른 학생에게 보내기 (${Object.values(TU.pick).filter(Boolean).length}명)`},
   tpickall:()=>{const L=(TU.list||[]).filter(s=>s.cls===TU.c||TU.master);const all=L.every(s=>TU.pick[s.id]);L.forEach(s=>TU.pick[s.id]=!all);renderTeach()},
-  tquick:b=>tApi('tgift',{sids:[TU.sel],gift:{type:'acorn',amount:+b.dataset.n,msg:'선생님이 보너스 도토리를 보냈어요!'}}).then(r=>toast('',r.ok?`도토리 ${fmt(+b.dataset.n)}개를 보냈어요`:r.error)),
+  tquick:b=>tApi('tgift',{sids:[TU.sel],gift:{type:'acorn',amount:+b.dataset.n,msg:'선생님이 보너스 도토리를 보냈어요!'}}).then(r=>setNote(r.ok,r.ok?`도토리 ${fmt(+b.dataset.n)}개를 보냈어요`:r.error)),
   tdelpost:b=>{const id=b.dataset.id;if(TU.confirm!=='p'+id){TU.confirm='p'+id;return renderTeach()}TU.confirm=null;tApi('tdelpost',{post:id}).then(()=>teachLoad('posts'))},
   tdelguest:b=>tApi('tdelguest',{gid:b.dataset.id}).then(()=>teachLoad('student')),
   tdelstu:()=>{const id=TU.sel;if(TU.confirm!=='s'+id){TU.confirm='s'+id;return renderTeach()}TU.confirm=null;tApi('tdelstudent',{sid:id}).then(r=>{toast('',r.ok?'삭제했어요':r.error);TU.sel=null;teachLoad('class')})}
@@ -2167,16 +2172,16 @@ document.addEventListener('submit',e=>{
     api('sign',{...auth(),target:VIS.friend.id,text}).then(r=>{if(!r.ok)return say(r.error);delete ui.d.gb;say('방명록을 남겼어요!');jingle();loadGuest(VIS.friend.id);guestSheet()});return}
   if(form==='profile'){const name=val('name').slice(0,12)||S.name,island=val('island').slice(0,12)||S.island;if(isBad(name,island))return say(BAD);S.name=name;S.island=island;S.sound=radio('sound')!=='off';S.look={...ui.look};if(!S.sound)stopBabble();save();hud();clockHud();syncNow();say('저장했어요');rerender();return}
   if(form==='mirror'){S.look={...ui.look};save();closeSheet();say('새 모습이 마음에 들어요!');return}
-  if(form==='tlogin'){TU.g=+val('g');TU.c=+val('c');const pw=val('pw');api('tlogin',{grade:TU.g,cls:TU.c,tpw:pw}).then(r=>{if(!r.ok)return say(r.error);TU.pw=pw;TU.admin=false;TU.master=false;TU.inClass=true;TU.pick={};teachLoad('class')});return}
-  if(form==='alogin'){const pw=val('pw');api('tlogin',{admin:true,tpw:pw}).then(r=>{if(!r.ok)return say(r.error);TU.pw=pw;TU.admin=true;TU.master=true;TU.inClass=false;TU.atab='pw';TU.tset=null;TU.bad=null;renderTeach()});return}
+  if(form==='tlogin'){TU.g=+val('g');TU.c=+val('c');const pw=val('pw');api('tlogin',{grade:TU.g,cls:TU.c,tpw:pw}).then(r=>{if(!r.ok)return setNote(false,loginFail(r));TU.note=null;TU.pw=pw;TU.admin=false;TU.master=false;TU.inClass=true;TU.pick={};teachLoad('class')});return}
+  if(form==='alogin'){const pw=val('pw');api('tlogin',{admin:true,tpw:pw}).then(r=>{if(!r.ok)return setNote(false,loginFail(r));TU.note=null;TU.pw=pw;TU.admin=true;TU.master=true;TU.inClass=false;TU.atab='pw';TU.tset=null;TU.bad=null;renderTeach()});return}
   if(form==='aenter'){TU.g=+val('g');TU.c=+val('c');TU.inClass=true;TU.pick={};teachLoad('class');return}
-  if(form==='aset'){const id=(+val('g'))+'-'+(+val('c')),pw=val('pw');tApi('tresetteacher',{target:id,pw}).then(r=>{say(r.ok?`${val('g')}학년 ${val('c')}반 비밀번호를 정했어요`:r.error);TU.tset=null;renderTeach()});return}
+  if(form==='aset'){const id=(+val('g'))+'-'+(+val('c')),pw=val('pw'),nm=`${val('g')}학년 ${val('c')}반`;tApi('tresetteacher',{target:id,pw}).then(r=>{TU.tset=null;setNote(r.ok,r.ok?`${nm} 비밀번호를 새로 정했어요. 담임 선생님께 알려 주세요.`:r.error)});return}
   if(form==='tgift'){const sids=Object.keys(TU.pick).filter(k=>TU.pick[k]);if(!sids.length)return say('받을 학생을 골라 주세요');const g={type:val('type'),item:val('pick'),amount:+val('amount')||1,msg:val('msg')};TU.gift={...g};
-    tApi('tgift',{sids,gift:g}).then(r=>say(r.ok?`${r.n}명에게 보냈어요`:r.error));return}
-  if(form==='tpin'){tApi('tresetpin',{sid:TU.sel,pin:val('pin')}).then(r=>{say(r.ok?'비밀번호를 바꿨어요':r.error);teachLoad('student')});return}
-  if(form==='tsetpw'){const pw=val('pw');if(pw!==val('pw2'))return say('새 비밀번호 두 개가 달라요');tApi('tsetpw',{pw}).then(r=>{if(r.ok&&!TU.admin)TU.pw=pw;say(r.ok?'우리 반 비밀번호를 바꿨어요':r.error);if(r.ok)renderTeach()});return}
-  if(form==='tsetmaster'){const pw=val('pw');if(pw!==val('pw2'))return say('새 비밀번호 두 개가 달라요');tApi('tsetmaster',{pw}).then(r=>{if(r.ok)TU.pw=pw;say(r.ok?'관리자 비밀번호를 바꿨어요':r.error);if(r.ok)renderTeach()});return}
-  if(form==='tbad'){tApi('tbad',{words:val('words')}).then(r=>{if(r.ok){TU.bad=r.words;EXTRA_BAD=String(r.words).split(',').map(x=>x.trim()).filter(Boolean)}say(r.ok?'금지어를 저장했어요':r.error)});return}
+    tApi('tgift',{sids,gift:g}).then(r=>setNote(r.ok,r.ok?`${r.n}명에게 선물을 보냈어요. 학생이 섬에 들어오면 도착해요.`:r.error));return}
+  if(form==='tpin'){tApi('tresetpin',{sid:TU.sel,pin:val('pin')}).then(r=>{TU.note={ok:r.ok,text:r.ok?'학생 비밀번호를 바꿨어요':r.error};teachLoad('student')});return}
+  if(form==='tsetpw'){const pw=val('pw');if(pw.length<4)return setNote(false,'비밀번호는 4~20자예요');if(pw!==val('pw2'))return setNote(false,'새 비밀번호 두 개가 서로 달라요. 다시 입력해 주세요');tApi('tsetpw',{pw}).then(r=>{if(r.ok&&!TU.admin)TU.pw=pw;setNote(r.ok,r.ok?`${TU.g}학년 ${TU.c}반 비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요.`:(r.error==='auth'?'바꾸지 못했어요. 나갔다가 다시 로그인해 주세요':r.error))});return}
+  if(form==='tsetmaster'){const pw=val('pw');if(pw.length<4)return setNote(false,'비밀번호는 4~20자예요');if(pw!==val('pw2'))return setNote(false,'새 비밀번호 두 개가 서로 달라요. 다시 입력해 주세요');tApi('tsetmaster',{pw}).then(r=>{if(r.ok)TU.pw=pw;setNote(r.ok,r.ok?'관리자 비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요.':r.error)});return}
+  if(form==='tbad'){tApi('tbad',{words:val('words')}).then(r=>{if(r.ok){TU.bad=r.words;EXTRA_BAD=String(r.words).split(',').map(x=>x.trim()).filter(Boolean)}setNote(r.ok,r.ok?'금지어를 저장했어요':r.error)});return}
 });
 
 /* ================= boot ================= */
