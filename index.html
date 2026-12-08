@@ -263,7 +263,10 @@ blockquote{margin:8px 0 0;padding:6px 12px;border-left:5px solid #f2b632;backgro
 .gb{display:grid;gap:8px}.gb article{background:#f2f6ff;border-radius:16px;padding:8px 14px;border:2px solid #cfdcf6}.gb p{margin:4px 0 0}
 .people.fr{display:grid;gap:8px}
 .pre{white-space:pre-wrap}
-.tnote{margin:0 0 12px;padding:10px 14px;border-radius:14px;font-family:Jua;font-size:17px}.tnote.ok{background:#e3f6dc;color:#2f7a2a;border:2px solid #9fd48f}.tnote.bad{background:#fde6e3;color:#b23a2b;border:2px solid #f2a99e}
+.btn.danger{background:#e5544b;color:#fff;box-shadow:0 4px 0 #b23a2b}
+.pendbox{border:3px solid #f2b632;background:#fff8e1;margin-bottom:14px}table.tt tr.warn td{background:#fdecea}
+.netpill{position:fixed;z-index:70;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:#fff6dc;color:#6b4f12;border:2px solid #f2d27a;border-radius:999px;padding:6px 16px;font-family:Jua;font-size:16px;box-shadow:0 4px 0 rgb(0 0 0/.12);pointer-events:none}
+.tnote{margin:0 0 12px;padding:10px 14px;border-radius:14px;font-family:Jua;font-size:17px}.tnote.ok{background:#e3f6dc;color:#2f7a2a;border:2px solid #9fd48f}.tnote.wait{background:#fff6dc;color:#8a6a1c;border:2px solid #f2d27a}.tnote.bad{background:#fde6e3;color:#b23a2b;border:2px solid #f2a99e}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}.tcell{display:grid;gap:4px;justify-items:start;background:#fffdf6;border:2px solid var(--line);border-radius:14px;padding:8px 10px}.tcell b{font-family:Jua;font-size:17px}.tcell small{color:var(--soft)}.tcell.on{border-color:#9a6fd8;background:#f6f0ff}
 .xmasbar{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;background:linear-gradient(90deg,#d6283e,#2f8f4e);color:#fff;border-radius:18px;padding:10px 16px;margin-bottom:10px}.xmasbar b{font-size:20px}
 .sheet .post header,.sheet .entry header,.pass .entry header,.teach .post header{background:none;padding:0;color:inherit;border-radius:0;box-shadow:none;position:static;min-height:0;justify-content:flex-start}
@@ -311,6 +314,7 @@ table.tt{width:100%;border-collapse:collapse;font-size:15px}table.tt th{backgrou
 <div class="fade" id="fade"></div>
 <div class="flight hide" id="flight" role="status"><svg viewBox="0 0 160 80" aria-hidden="true"><path d="M20 44Q24 30 46 28H122Q142 30 146 40Q142 50 122 50H40Q20 50 20 44Z" fill="#fff"/><path d="M70 30L92 4H106L94 30Z" fill="#e8634d"/><path d="M70 48L92 76H106L94 48Z" fill="#e8634d"/><path d="M22 40L12 16H26L40 32Z" fill="#e8634d"/><g fill="#7fc8e8"><circle cx="58" cy="38" r="4"/><circle cx="74" cy="38" r="4"/><circle cx="90" cy="38" r="4"/><circle cx="106" cy="38" r="4"/></g><path d="M134 34Q142 36 142 40H128Z" fill="#7fc8e8"/></svg><b></b><span>슝~</span></div>
 <div class="teach hide" id="teach"></div>
+<div class="netpill hide" id="netpill" role="status"></div>
 <script>
 {
 /* ===== 하늘섬 서버 공통 로직 (구글 앱스 스크립트와 예시 모드가 같이 씀) ===== */
@@ -318,8 +322,8 @@ var HS_BAD=['시발','씨발','씨바','씨빨','시빨','쉬발','슈발','ㅅ�
 function hsNorm(t){return String(t||'').toLowerCase().replace(/시발점|시발역/g,'').replace(/[\s0-9_.,!?~\-+=*'"`^()\[\]{}<>:;\/\\|@#$%&]/g,'')}
 function hsIsBad(t,extra){var n=hsNorm(t);var list=HS_BAD.concat(extra||[]);for(var i=0;i<list.length;i++){var w=hsNorm(list[i]);if(w&&n.indexOf(w)>=0)return true}return false}
 function HSCore(db,opt){
-  var T={S:'students',P:'posts',G:'guestbook',F:'gifts',W:'winners',C:'teachers',K:'config'};
-  function err(m){return{ok:false,error:m}}
+  var T={S:'students',P:'posts',G:'guestbook',F:'gifts',W:'winners',C:'teachers',K:'config',Q:'pending'};
+  function err(m,x){var o={ok:false,error:m};for(var k in x||{})o[k]=x[k];return o}
   function ok(d){var o={ok:true};for(var k in d||{})o[k]=d[k];return o}
   function iso(){return opt.now().toISOString()}
   function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -356,16 +360,24 @@ function HSCore(db,opt){
     register:function(p){var g=+p.grade,c=+p.cls,n=+p.num;if(!(g>=1&&g<=6&&c>=1&&c<=20&&n>=1&&n<=60))return err('학년·반·번호를 확인해 주세요');
       if(!/^\d{4}$/.test(String(p.pin)))return err('비밀번호는 숫자 4자리예요');var name=String(p.name||'').trim().slice(0,12),island=String(p.island||'').trim().slice(0,12);
       if(!name||!island)return err('이름과 섬 이름을 적어 주세요');if(bad(name,island))return err('고운 말을 써 주세요');
-      var id=g+'-'+c+'-'+n;if(stu(id))return err('이미 등록된 번호예요. 로그인해 주세요');
-      db.insert(T.S,{id:id,grade:g,cls:c,num:n,name:name,pin:String(p.pin),island:island,acorn:0,done:0,books:0,pages:0,walks:0,posts:0,house:0,last:iso(),created:iso(),look:JSON.stringify(p.look||null),state:''});
-      var me=stu(id);if(!me)return err('등록을 저장하지 못했어요. 선생님께 알려 주세요 (서버 시트 확인 필요)');return ok({student:pub(me),state:null})},
-    login:function(p){var id=(+p.grade)+'-'+(+p.cls)+'-'+(+p.num),s=stu(id);if(!s||!pinOk(s,p.pin))return err('번호나 비밀번호가 맞지 않아요');db.update(T.S,id,{last:iso()});return ok({student:pub(s),state:J(stateOf(id),null)})},
+      var key=g+'-'+c+'-'+n;if(stu(key))return err('이 번호는 이미 승인된 학생이 있어요. 내 번호가 맞다면 로그인하고, 아니라면 선생님께 말씀해 주세요');
+      var waits=db.rows(T.Q).filter(function(q){return q.key===key&&q.status==='wait'});
+      if(waits.some(function(q){return pinOk(q,p.pin)}))return err('이미 신청했어요. 담임 선생님의 승인을 기다려 주세요');
+      if(waits.length>=5)return err('이 번호로 신청이 너무 많아요. 선생님께 말씀해 주세요');
+      db.insert(T.Q,{id:uid('q'),key:key,grade:g,cls:c,num:n,name:name,pin:String(p.pin),island:island,look:JSON.stringify(p.look||null),status:'wait',created:iso()});
+      return ok({pending:true})},
+    login:function(p){var id=(+p.grade)+'-'+(+p.cls)+'-'+(+p.num),s=stu(id);
+      if(!s||!pinOk(s,p.pin)){var q=db.rows(T.Q).filter(function(x){return x.key===id&&pinOk(x,p.pin)}).sort(function(a,b){return a.created<b.created?1:-1})[0];
+        if(q&&q.status==='wait')return err('아직 담임 선생님의 승인을 기다리고 있어요. 승인되면 들어갈 수 있어요',{pending:true});
+        if(q&&q.status==='no')return err('담임 선생님이 이 신청을 승인하지 않았어요. 번호가 맞는지 확인하고 선생님께 말씀해 주세요',{pending:true});
+        return err('번호나 비밀번호가 맞지 않아요')}
+      return ok({student:pub(s),state:J(stateOf(id),null)})},
     sync:function(p){var s=auth(p);if(!s)return err('auth');var patch={last:iso()};if(p.state){patch.state=JSON.stringify(p.state);var m=p.sum||{};['acorn','done','books','pages','walks','posts','house'].forEach(function(k){if(m[k]!=null)patch[k]=+m[k]||0});if(p.state.look)patch.look=JSON.stringify(p.state.look);if(p.state.island)patch.island=String(p.state.island).slice(0,12)}
       db.update(T.S,s.id,patch);(p.claimed||[]).forEach(function(gid){db.update(T.F,gid,{claimed:iso()})});settle(s.grade);
       var gifts=db.rows(T.F).filter(function(g){return g.sid===s.id&&!g.claimed}).map(function(g){var o=J(g.data,{});o.id=g.id;return o});return ok({gifts:gifts})},
     roster:function(p){var s=auth(p);if(!s)return err('auth');return ok({list:db.rows(T.S).filter(function(x){return +x.grade===+s.grade&&x.id!==s.id}).map(function(x){var o=pub(x);o.house=+x.house||0;return o}).sort(function(a,b){return a.cls-b.cls||a.num-b.num})})},
     visit:function(p){var s=auth(p);if(!s)return err('auth');var t=stu(p.target);if(!t||+t.grade!==+s.grade)return err('같은 학년 친구 섬에만 갈 수 있어요');return ok({friend:pub(t),state:publicState(J(stateOf(t.id),null))})},
-    board:function(p){var s=auth(p);if(!s)return err('auth');settle(s.grade);var today=opt.today();
+    board:function(p){var s=auth(p);if(!s)return err('auth');var today=opt.today();
       var posts=db.rows(T.P).filter(function(x){return +x.grade===+s.grade}).map(function(x){return postOut(x,s.id,today)}).sort(function(a,b){return a.created<b.created?1:-1}).slice(0,200);
       var winners=db.rows(T.W).filter(function(w){return +w.grade===+s.grade&&w.sid}).sort(function(a,b){return a.date<b.date?1:-1}).slice(0,7);
       return ok({posts:posts,winners:winners,today:today})},
@@ -381,6 +393,7 @@ function HSCore(db,opt){
     sign:function(p){var s=auth(p);if(!s)return err('auth');var t=stu(p.target);if(!t||+t.grade!==+s.grade)return err('같은 학년 친구에게만 쓸 수 있어요');var text=String(p.text||'').trim().slice(0,120);if(text.length<2)return err('두 글자 이상 써 주세요');if(bad(text))return err('고운 말을 써 주세요');
       var today=opt.today();if(db.rows(T.G).filter(function(g){return g.from===s.id&&g.to===t.id&&g.date===today}).length>=3)return err('한 친구에게 하루 3번까지 쓸 수 있어요');
       db.insert(T.G,{id:uid('b'),to:t.id,from:s.id,fromName:s.name,fromIsland:s.island,text:text,date:today,created:iso()});return ok({})},
+    poll:function(p){var s=auth(p);if(!s)return err('auth');return ok({gifts:db.rows(T.F).filter(function(g){return g.sid===s.id&&!g.claimed}).map(function(g){var o=J(g.data,{});o.id=g.id;return o})})},
     tlogin:function(p){var t=tauth(p);if(!t)return err('비밀번호가 맞지 않아요');return ok({master:t.master})},
     tclass:function(p){var t=tauth(p);if(!needClass(t))return err('auth');return ok({list:db.rows(T.S).filter(function(x){return +x.grade===t.grade&&(p.all||+x.cls===t.cls)}).map(function(x){var o=pub(x);var m=sum(x);for(var k in m)o[k]=m[k];return o}).sort(function(a,b){return a.cls-b.cls||a.num-b.num})})},
     tstudent:function(p){var t=tauth(p);if(!needClass(t))return err('auth');var x=stu(p.sid);if(!inClass(t,x))return err('우리 반 학생만 볼 수 있어요');var o=pub(x),m=sum(x);for(var k in m)o[k]=m[k];o.pin=x.pin;
@@ -391,8 +404,21 @@ function HSCore(db,opt){
     tdelpost:function(p){var t=tauth(p);if(!needClass(t))return err('auth');var x=db.rows(T.P).filter(function(r){return r.id===p.post})[0];if(!x||+x.grade!==t.grade)return err('글이 없어요');db.remove(T.P,x.id);return ok({})},
     tdelguest:function(p){var t=tauth(p);if(!needClass(t))return err('auth');db.remove(T.G,p.gid);return ok({})},
     tresetpin:function(p){var t=tauth(p);if(!needClass(t))return err('auth');var x=stu(p.sid);if(!inClass(t,x))return err('우리 반 학생만 바꿀 수 있어요');if(!/^\d{4}$/.test(String(p.pin)))return err('숫자 4자리');db.update(T.S,x.id,{pin:String(p.pin)});return ok({})},
-    tdelstudent:function(p){var t=tauth(p);if(!needClass(t))return err('auth');var x=stu(p.sid);if(!inClass(t,x))return err('우리 반 학생만 지울 수 있어요');db.remove(T.S,x.id);return ok({})},
+    tdelstudent:function(p){var t=tauth(p);if(!t)return err('auth');var x=stu(p.sid);if(!x)return err('학생을 찾을 수 없어요. 이미 삭제됐을 수 있어요');
+      if(!t.master&&!inClass(t,x))return err('우리 반 학생만 삭제할 수 있어요');var id=x.id,n={posts:0,guest:0,gifts:0};
+      db.rows(T.P).forEach(function(r){if(r.sid===id){db.remove(T.P,r.id);n.posts++}});
+      db.rows(T.G).forEach(function(r){if(r.to===id||r.from===id){db.remove(T.G,r.id);n.guest++}});
+      db.rows(T.F).forEach(function(r){if(r.sid===id){db.remove(T.F,r.id);n.gifts++}});
+      db.remove(T.S,id);return ok({removed:n,name:x.name,num:+x.num,cls:+x.cls,grade:+x.grade})},
     trank:function(p){var t=tauth(p);if(!needClass(t))return err('auth');return ok({list:db.rows(T.S).filter(function(x){return +x.grade===t.grade}).map(function(x){return{id:x.id,cls:+x.cls,num:+x.num,name:x.name,island:x.island,acorn:+x.acorn||0,done:+x.done||0,last:x.last}}).sort(function(a,b){return b.acorn-a.acorn})})},
+    tpending:function(p){var t=tauth(p);if(!needClass(t))return err('auth');var list=db.rows(T.Q).filter(function(q){return q.status==='wait'&&+q.grade===t.grade&&+q.cls===t.cls}).map(function(q){return{id:q.id,key:q.key,num:+q.num,name:q.name,island:q.island,look:J(q.look,null),created:q.created,taken:!!stu(q.key)}}).sort(function(a,b){return a.num-b.num||(a.created<b.created?-1:1)});return ok({list:list})},
+    tapprove:function(p){var t=tauth(p);if(!needClass(t))return err('auth');var q=db.rows(T.Q).filter(function(x){return x.id===p.pid})[0];if(!q||q.status!=='wait')return err('이미 처리된 신청이에요');
+      if(+q.grade!==t.grade||+q.cls!==t.cls)return err('우리 반 신청만 승인할 수 있어요');if(stu(q.key))return err(q.num+'번은 이미 승인된 학생이 있어요. 같은 번호는 한 명만 승인할 수 있어요');
+      db.insert(T.S,{id:q.key,grade:+q.grade,cls:+q.cls,num:+q.num,name:q.name,pin:String(q.pin),island:q.island,acorn:0,done:0,books:0,pages:0,walks:0,posts:0,house:0,last:iso(),created:iso(),look:q.look||'null',state:''});
+      if(!stu(q.key))return err('승인을 저장하지 못했어요. 다시 시도해 주세요');db.remove(T.Q,q.id);var others=0;
+      db.rows(T.Q).forEach(function(x){if(x.key===q.key&&x.status==='wait'){db.update(T.Q,x.id,{status:'no'});others++}});return ok({others:others})},
+    treject:function(p){var t=tauth(p);if(!needClass(t))return err('auth');var q=db.rows(T.Q).filter(function(x){return x.id===p.pid})[0];if(!q||q.status!=='wait')return err('이미 처리된 신청이에요');
+      if(+q.grade!==t.grade||+q.cls!==t.cls)return err('우리 반 신청만 처리할 수 있어요');db.update(T.Q,q.id,{status:'no'});return ok({})},
     tsetpw:function(p){var t=tauth(p);if(!needClass(t))return err('auth');var pw=String(p.pw||'').trim();if(!/^\S{4,20}$/.test(pw))return err('비밀번호는 4~20자예요');var id=t.grade+'-'+t.cls;if(db.rows(T.C).some(function(x){return x.id===id}))db.update(T.C,id,{pw:pw});else db.insert(T.C,{id:id,pw:pw});return ok({})},
     tsetmaster:function(p){var t=tauth(p);if(!t||!t.master)return err('관리자만 바꿀 수 있어요');var pw=String(p.pw||'').trim();if(!/^\S{4,20}$/.test(pw)||/^0+$/.test(pw))return err('비밀번호는 4~20자예요 (0으로만 된 비밀번호는 안 돼요)');setCfg('master',pw);return ok({})},
     tteachers:function(p){var t=tauth(p);if(!t||!t.master)return err('관리자만 볼 수 있어요');return ok({list:db.rows(T.C).filter(function(x){return String(x.pw||'').trim()}).map(function(x){return x.id})})},
@@ -403,8 +429,8 @@ function HSCore(db,opt){
   return function(p){var f=A[p&&p.action];if(!f)return err('알 수 없는 요청');try{return f(p)}catch(e){return err('서버 오류('+p.action+'): '+String(e&&e.message||e))}};
 }
 /* ================= 설정 ================= */
-const SERVER_URL='https://script.google.com/macros/s/AKfycbxA21ozFhOyxfl3fSHhcYRd7VK_cDkFdjd754YS1x83vxLxV9-Afc21zhGrECxi4FJHQQ/exec';  // 구글 앱스 스크립트 웹 앱 주소를 여기에 붙여 넣으세요. 비워 두면 예시 모드로 돌아가요.
-const APP_VERSION='2026-12-07-v8';
+const SERVER_URL='https://script.google.com/macros/s/AKfycbxmbzhiGvnwu_xbTDL4Mu0GS3i1UiwhqmaiWKjQPjNkaKu-ZEh-StuySSZpMbecjUXVFQ/exec';  // 구글 앱스 스크립트 웹 앱 주소를 여기에 붙여 넣으세요. 비워 두면 예시 모드로 돌아가요.
+const APP_VERSION='2026-12-08-v11';
 const PLACE={name:'인천 영종구',lat:37.4925,lon:126.5136};
 const SCHOOL={grades:[1,2,3,4,5,6],classes:g=>g===6?8:9};
 
@@ -1923,9 +1949,25 @@ function localServer(){if(LOCAL)return LOCAL;const K=KEY+':srv';let mem=null;try
   if(!mem||mem.v!==4)mem=seedDemo();const persist=()=>{try{localStorage.setItem(K,JSON.stringify(mem))}catch(e){}};
   const db={rows:n=>(mem[n]=mem[n]||[]).map(r=>({...r})),insert:(n,o)=>{(mem[n]=mem[n]||[]).push({...o});persist()},update:(n,id,p)=>{const r=(mem[n]||[]).find(x=>x.id===id);if(r){Object.assign(r,p);persist()}},remove:(n,id)=>{mem[n]=(mem[n]||[]).filter(x=>x.id!==id);persist()}};
   persist();LOCAL=HSCore(db,{now:()=>new Date(),today:TODAY});return LOCAL}
-async function api(action,p={}){const body={action,...p};
-  if(NET.remote){try{const r=await fetch(SERVER_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});const j=await r.json();NET.err='';return j}catch(e){NET.err='서버 연결 실패';return{ok:false,error:'학교 서버에 연결할 수 없어요. 인터넷을 확인해 주세요.'}}}
-  await new Promise(r=>setTimeout(r,100));try{return localServer()(JSON.parse(JSON.stringify(body)))}catch(e){return{ok:false,error:String(e)}}}
+const READS=new Set(['tpending','ping','login','poll','roster','visit','board','guestbook','tlogin','tclass','tstudent','tposts','trank','tteachers']);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let NET_PENDING=0;
+function netPill(t){const el=$('#netpill');if(!el)return;if(t){el.textContent=t;el.classList.remove('hide')}else el.classList.add('hide')}
+async function api(action,p={},opt={}){const body={action,...p};
+  if(!NET.remote){await sleep(100);try{return localServer()(JSON.parse(JSON.stringify(body)))}catch(e){return{ok:false,error:String(e)}}}
+  if(!READS.has(action))body.rid=uid()+Date.now().toString(36);
+  const tries=opt.tries||3,quiet=opt.quiet;let last=null;NET_PENDING++;
+  const slow=quiet?0:setTimeout(()=>netPill('⏳ 서버 응답을 기다리는 중…'),1500);
+  try{for(let k=1;k<=tries;k++){
+      try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
+        const r=await fetch(SERVER_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ctl.signal});clearTimeout(tm);
+        const txt=await r.text();let j;try{j=JSON.parse(txt)}catch(_){throw new Error(/<html|<!doctype/i.test(txt)?'google':'bad')}
+        if(j.busy&&k<tries){last=j;if(!quiet)netPill(`⏳ 서버가 바빠서 다시 시도하는 중… (${k+1}/${tries})`);await sleep(1500*k);continue}
+        NET.err='';return j}
+      catch(e){last={ok:false,net:true,error:e.name==='AbortError'?'서버 응답이 너무 늦어요. 잠시 뒤 다시 해 주세요.':e.message==='google'?'구글 서버가 잠깐 응답하지 않아요. 잠시 뒤 다시 해 주세요.':'학교 서버에 연결할 수 없어요. 인터넷을 확인해 주세요.'};
+        if(k<tries){if(!quiet)netPill(`⏳ 연결이 불안정해서 다시 시도하는 중… (${k+1}/${tries})`);await sleep(1500*k)}}}
+    NET.err='서버 연결 실패';return last}
+  finally{clearTimeout(slow);if(--NET_PENDING<=0){NET_PENDING=0;netPill('')}}}
 const sumOf=s=>({acorn:s.money,done:s.doneDays.length,books:s.books.length,pages:s.readLogs.reduce((a,b)=>a+b.pages,0),walks:s.walkLogs.length,posts:s.readLogs.filter(r=>len(r.feel)>=5).length+s.reviews.length,house:s.house});
 function seedDemo(){const iso=new Date().toISOString(),today=TODAY(),y=addDays(today,-1);
   const mem={v:4,students:[],posts:[],guestbook:[],gifts:[],winners:[],teachers:[],config:[{id:'master',value:'6700'}]};
@@ -1943,14 +1985,16 @@ function seedDemo(){const iso=new Date().toISOString(),today=TODAY(),y=addDays(t
   return mem}
 function gotState(local,remote){if(!remote)return local;if(!local)return remote;return (local.saved||0)>(remote.saved||0)?local:remote}
 async function syncNow(){if(S.showcase||!ME)return;if(NET.busy){NET.again=true;return NET.busy}let done;NET.busy=new Promise(r=>done=r);NET.dirty=false;const claimed=[...(S.pendClaim||[])];
-  let r;try{r=await api('sync',{...auth(),state:S,sum:sumOf(S),claimed})}catch(e){r={ok:false,error:String(e)}}const p=NET.busy;NET.busy=false;done();
+  let r;try{r=await api('sync',{...auth(),state:S,sum:sumOf(S),claimed},{quiet:true})}catch(e){r={ok:false,error:String(e)}}const p=NET.busy;NET.busy=false;done();
   if(NET.again){NET.again=false;setTimeout(syncNow,50)}
   if(!r.ok){NET.dirty=true;if(r.error==='auth')toast('','다시 로그인해 주세요');return}
   NET.last=Date.now();S.pendClaim=(S.pendClaim||[]).filter(x=>!claimed.includes(x));
-  let got=0;(r.gifts||[]).forEach(g=>{if(S.gotGifts.includes(g.id)){if(!S.pendClaim.includes(g.id))S.pendClaim.push(g.id);return}applyGift(g);S.gotGifts.push(g.id);S.pendClaim.push(g.id);got++});
+  takeGifts(r.gifts)}
+function takeGifts(list){let got=0;(list||[]).forEach(g=>{if(S.gotGifts.includes(g.id)){if(!S.pendClaim.includes(g.id))S.pendClaim.push(g.id);return}applyGift(g);S.gotGifts.push(g.id);S.pendClaim.push(g.id);got++});
   if(S.gotGifts.length>300)S.gotGifts=S.gotGifts.slice(-300);if(got){save();hud();refreshWorld();afterIdle()}else if(S.pendClaim.length)NET.dirty=true}
-setInterval(()=>{if(NET.dirty)syncNow()},15000);
-setInterval(()=>{if(SCENE.mode!=='title'&&!S.showcase)syncNow()},60000);
+async function pollGifts(){if(S.showcase||!ME||NET.busy||!NET.remote)return;const r=await api('poll',auth(),{tries:1,quiet:true});if(r&&r.ok&&r.gifts&&r.gifts.length)takeGifts(r.gifts)}
+setInterval(()=>{if(NET.dirty)syncNow()},30000);
+setInterval(()=>{if(SCENE.mode!=='title'&&!S.showcase){if(NET.dirty)syncNow();else if(NET.remote)pollGifts();else syncNow()}},90000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&NET.dirty&&NET.remote&&ME&&!S.showcase){try{fetch(SERVER_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'sync',...auth(),state:S,sum:sumOf(S),claimed:S.pendClaim||[]})});NET.dirty=false}catch(e){}}});
 const GIFT_TYPES={acorn:'도토리',bait:'미끼',can:'물뿌리개',mile:'하늘 마일',ticket:'비행기 표',furn:'가구',animal:'동물 친구',house:'집 단계',fish:'물고기',bug:'곤충',done:'완성한 날',letter:'편지만'};
 function applyGift(g){const n=Math.max(0,Math.min(100000,+g.amount||0));let title='',svg=bagSVG;
@@ -1984,9 +2028,9 @@ function regSheet(){ui.app=null;ui.custom=regSheet;if(!ui.look)ui.look={...DEFAU
   sheet('새 주민 등록',`<form data-form="reg"><div class="row3"><label>학년<select name="g" id="rg-g">${gradeOpts(g)}</select></label><label>반<select name="c">${classOpts(g,ui.rc||1)}</select></label><label>번호<input name="n" type="number" min="1" max="60" required value="${v('rg-n')}" id="rg-n"></label></div>
 <div class="row2"><div class="field"><label for="n-name">내 이름</label><input id="n-name" name="name" maxlength="12" value="${v('n-name')}" placeholder="예) 김하늘" required></div><div class="field"><label for="n-isl">섬 이름</label><input id="n-isl" name="island" maxlength="12" value="${v('n-isl')}" placeholder="예) 반짝" required></div></div>
 <div class="row2"><div class="field"><label for="n-pin">비밀번호 (숫자 4자리)</label><input id="n-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></div><div class="field"><label for="n-pin2">비밀번호 한 번 더</label><input id="n-pin2" name="pin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></div></div>
-<p class="hint">비밀번호를 잊으면 담임 선생님이 바꿔 줄 수 있어요.</p>
-<h3>내 캐릭터 꾸미기</h3>${lookBox(ui.look)}<p style="margin-top:14px"><button class="btn warm" type="submit">섬으로 이사하기</button></p></form>`,'#3fa3cf')}
-async function doLogin(g,c,n,pin){const r=await api('login',{grade:g,cls:c,num:n,pin});if(!r.ok)return toast('',r.error);
+<p class="hint">신청하면 담임 선생님이 승인한 뒤에 섬에 들어갈 수 있어요. 비밀번호를 잊으면 담임 선생님이 바꿔 줄 수 있어요.</p>
+<h3>내 캐릭터 꾸미기</h3>${lookBox(ui.look)}<p style="margin-top:14px"><button class="btn warm" type="submit">주민 등록 신청하기</button></p></form>`,'#3fa3cf')}
+async function doLogin(g,c,n,pin){const r=await api('login',{grade:g,cls:c,num:n,pin});if(!r.ok){if(r.pending){ui.app=null;ui.custom=null;return sheet('승인을 기다려요',`${dlgBox(HOST,r.error)}<button class="btn" data-act="closesheet">알겠어요</button>`,'#3fa3cf')}return toast('',r.error)}
   ME={id:r.student.id,pin:String(pin),name:r.student.name};try{localStorage.setItem(KEY+':me',JSON.stringify(ME))}catch(e){}
   let st=gotState(loadLocal(ME.id),r.state?fix(r.state):null);
   if(!st)st=blank({id:r.student.id,name:r.student.name,island:r.student.island,g:r.student.grade,cls:r.student.cls,num:r.student.num,look:r.student.look||{...DEFAULT_LOOK}});
@@ -2006,13 +2050,15 @@ async function logout(){await syncNow();ME=null;try{localStorage.removeItem(KEY+
 /* ================= 선생님 관리 페이지 ================= */
 const TU={g:3,c:1,pw:'',master:false,admin:false,inClass:false,mode:'class',atab:'pw',tset:null,tab:'class',list:null,sel:null,det:null,rank:null,rankAll:false,posts:null,gift:{type:'acorn',amount:100,item:'',msg:''},pick:{},timer:null,confirm:null};
 const NEED_SERVER='2026-12-07-v6';
-const loginFail=r=>!r.version&&/연결/.test(r.error||'')?r.error:(!r.version||r.version<NEED_SERVER)?`서버(Code.gs)가 예전 버전이에요 (지금: ${r.version||'알 수 없음'}). 새 Code.gs를 저장하고 배포 관리에서 새 버전으로 배포해 주세요.`:(r.error||'들어갈 수 없어요');
-const tnote=()=>TU.note?`<p class="tnote ${TU.note.ok?'ok':'bad'}" role="status">${TU.note.ok?'✔ ':'✖ '}${esc(TU.note.text)}</p>`:'';
+const loginFail=r=>r.net?r.error:(!r.version||r.version<NEED_SERVER)?`서버(Code.gs)가 예전 버전이에요 (지금: ${r.version||'알 수 없음'}). 새 Code.gs를 저장하고 배포 관리에서 새 버전으로 배포해 주세요.`:(r.error||'들어갈 수 없어요');
+const tnote=()=>TU.note?`<p class="tnote ${TU.note.wait?'wait':TU.note.ok?'ok':'bad'}" role="status">${TU.note.wait?'⏳ ':TU.note.ok?'✔ ':'✖ '}${esc(TU.note.text)}</p>`:'';
+const waitNote=t=>{TU.note={wait:true,text:t||'서버에서 확인하는 중이에요…'};renderTeach()};
 const setNote=(ok,text)=>{TU.note={ok,text};renderTeach();const n=$('#teach .tnote');if(n)n.scrollIntoView({block:'nearest'})};
 const tApi=(a,p={})=>api(a,{grade:TU.g,cls:TU.c,tpw:TU.pw,admin:TU.admin,...p});
 function openTeach(){$('#teach').classList.remove('hide');TU.sv=null;renderTeach();if(NET.remote)api('ping').then(r=>{TU.sv=r.ok?(r.version||'예전 버전'):'연결 안 됨';if(!TU.pw)renderTeach()})}
 function closeTeach(){clearInterval(TU.timer);$('#teach').classList.add('hide')}
 function teachLoad(tab){if(tab&&tab!==TU.tab)TU.note=null;TU.tab=tab||TU.tab;clearInterval(TU.timer);
+  if(TU.tab==='class'){TU.pend=null;tApi('tpending').then(r=>{TU.pend=r.ok?r.list:[];renderTeach()})}
   if(TU.tab==='class'||TU.tab==='gift'){TU.list=null;tApi('tclass').then(r=>{TU.list=r.ok?r.list:[];TU.err=r.ok?'':r.error;renderTeach()})}
   if(TU.tab==='rank'){const go=()=>tApi('trank').then(r=>{TU.rank=r.ok?r.list:[];TU.rankAt=new Date();renderTeach()});go();TU.timer=setInterval(go,10000)}
   if(TU.tab==='posts'){TU.posts=null;tApi('tposts').then(r=>{TU.posts=r.ok?r:{posts:[],winners:[]};renderTeach()})}
@@ -2025,9 +2071,11 @@ function renderTeach(){const el=$('#teach');
 ${m==='class'?`<form data-form="tlogin"><div class="row3"><label>학년<select name="g" id="tg-g">${gradeOpts(TU.g)}</select></label><label>반<select name="c">${classOpts(TU.g,TU.c)}</select></label><label>비밀번호<input name="pw" type="password" required autocomplete="current-password"></label></div><button class="btn enter" type="submit">들어가기</button></form><p class="hint">비밀번호를 잊으셨으면 관리자 선생님께 초기화를 요청해 주세요.</p>`
 :`<form data-form="alogin"><label>관리자 비밀번호<input name="pw" type="password" required autocomplete="current-password"></label><button class="btn enter purple" type="submit">관리자로 들어가기</button></form>`}${NET.remote?`<p class="hint" style="margin-top:10px;opacity:.7">서버 상태: ${TU.sv?esc(TU.sv):'확인 중…'}</p>`:''}</div>`;return}
   if(TU.admin&&!TU.inClass)return renderAdmin();
-  const tabs=[['class','우리 반'],['student','학생 보기'],['posts','글 나눔'],['rank','도토리 순위'],['gift','선물·권한'],['set','설정']];
+  const pn=(TU.pend||[]).length;const tabs=[['class',pn?`우리 반 (승인 ${pn})`:'우리 반'],['student','학생 보기'],['posts','글 나눔'],['rank','도토리 순위'],['gift','선물·권한'],['set','설정']];
   let body='';const L=TU.list;
-  if(TU.tab==='class')body=!L?'<p class="hint">불러오는 중…</p>':L.length?`<div class="scroll"><table class="tt"><thead><tr><th>번호</th><th>이름</th><th>섬</th><th class="n">도토리</th><th class="n">완성한 날</th><th class="n">책</th><th class="n">읽은 쪽</th><th class="n">걷기</th><th class="n">글</th><th>집</th><th>최근 접속</th><th></th></tr></thead><tbody>${L.map(s=>`<tr><td>${s.cls}-${s.num}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.island)}</td><td class="n">${fmt(s.acorn)}</td><td class="n">${s.done}</td><td class="n">${s.books}</td><td class="n">${fmt(s.pages)}</td><td class="n">${s.walks}</td><td class="n">${s.posts}</td><td>${s.house+1}단계</td><td>${ago(s.last)}</td><td><button class="btn sm" data-act="tsee" data-id="${s.id}">보기</button></td></tr>`).join('')}</tbody></table></div><p class="hint">${L.length}명 · 학생이 섬에 들어오면 1분 안에 기록이 저장돼요.</p>`:'<p class="hint">아직 등록한 학생이 없어요. 학생들이 첫 화면에서 ‘처음 왔어요’로 등록하면 여기에 나타나요.</p>';
+  if(TU.tab==='class'){const P=TU.pend,cnt={};(P||[]).forEach(q=>cnt[q.num]=(cnt[q.num]||0)+1);const free=(P||[]).filter(q=>!q.taken&&cnt[q.num]===1);
+    const pend=!P?'<p class="hint">승인 대기 목록을 불러오는 중…</p>':P.length?`<div class="box pendbox"><div class="row" style="justify-content:space-between"><h3 style="margin:0">승인을 기다리는 학생 ${P.length}명</h3>${free.length>1?`<button class="btn sm" data-act="tapproveall">번호가 겹치지 않는 ${free.length}명 모두 승인</button>`:''}</div><p class="hint">학생이 맞는지 확인하고 승인해 주세요. 같은 번호는 한 명만 승인할 수 있고, 한 명을 승인하면 같은 번호의 다른 신청은 자동으로 거절돼요.</p><div class="scroll"><table class="tt"><thead><tr><th>번호</th><th>이름</th><th>섬 이름</th><th>신청</th><th>확인할 점</th><th></th></tr></thead><tbody>${P.map(q=>`<tr class="${q.taken||cnt[q.num]>1?'warn':''}"><td>${q.num}번</td><td><b>${esc(q.name)}</b></td><td>${esc(q.island)}</td><td>${ago(q.created)}</td><td>${q.taken?'⚠️ 이 번호는 이미 승인된 학생이 있어요':cnt[q.num]>1?`⚠️ 같은 번호 신청 ${cnt[q.num]}건`:'-'}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="tapprove" data-id="${q.id}" ${q.taken?'disabled':''}>승인</button><button class="btn alt sm" data-act="treject" data-id="${q.id}">거절</button></div></td></tr>`).join('')}</tbody></table></div></div>`:'';
+    body=pend+(!L?'<p class="hint">불러오는 중…</p>':L.length?`<div class="scroll"><table class="tt"><thead><tr><th>번호</th><th>이름</th><th>섬</th><th class="n">도토리</th><th class="n">완성한 날</th><th class="n">책</th><th class="n">읽은 쪽</th><th class="n">걷기</th><th class="n">글</th><th>집</th><th>최근 접속</th><th></th></tr></thead><tbody>${L.map(s=>`<tr><td>${s.cls}-${s.num}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.island)}</td><td class="n">${fmt(s.acorn)}</td><td class="n">${s.done}</td><td class="n">${s.books}</td><td class="n">${fmt(s.pages)}</td><td class="n">${s.walks}</td><td class="n">${s.posts}</td><td>${s.house+1}단계</td><td>${ago(s.last)}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="tsee" data-id="${s.id}">보기</button><button class="btn alt sm ${TU.confirm==='s'+s.id?'danger':''}" data-act="tdelrow" data-id="${s.id}">${TU.confirm==='s'+s.id?'정말 삭제':'삭제'}</button></div></td></tr>`).join('')}</tbody></table></div><p class="hint">${L.length}명 · 학생이 섬에 들어오면 1분 안에 기록이 저장돼요.</p>`:'<p class="hint">아직 등록한 학생이 없어요. 학생들이 첫 화면에서 ‘처음 왔어요’로 신청하고 선생님이 승인하면 여기에 나타나요.</p>')}
   if(TU.tab==='student')body=teachStudent();
   if(TU.tab==='posts'){const P0=TU.posts;body=!P0?'<p class="hint">불러오는 중…</p>':`<h3>${TU.g}학년 글 나눔 게시판 (${P0.posts.length}개)</h3>${P0.posts.map(p=>`<article class="post"><header><b class="jua">『${esc(p.title)}』</b>${p.author?`<span class="hint">${esc(p.author)}</span>`:''}<span class="by">${p.cls}반 ${p.num}번 ${esc(p.name)} · ${esc(p.date)}</span></header><p class="pre">${esc(p.feel)}</p>${p.quote?`<blockquote>${esc(p.quote)}</blockquote>`:''}<footer><span class="like mine">♥ ${p.likes}</span><span class="hint">오늘 ${p.today}</span><span style="flex:1"></span><button class="btn alt sm" data-act="tdelpost" data-id="${p.id}">${TU.confirm==='p'+p.id?'정말 지우기':'지우기'}</button></footer></article>`).join('')||'<p class="hint">아직 글이 없어요.</p>'}<h3>일간 1등 (도토리 100개 자동 지급)</h3>${P0.winners.length?`<div class="scroll"><table class="tt"><thead><tr><th>날짜</th><th>학생</th><th>글</th><th class="n">♥</th></tr></thead><tbody>${P0.winners.map(w=>`<tr><td>${esc(w.date)}</td><td>${esc(w.name)}</td><td>『${esc(w.title)}』</td><td class="n">${w.likes}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">아직 없어요. 다음 날 학생이 접속하면 전날 1등이 정해져요.</p>'}`}
   if(TU.tab==='rank'){const R=(TU.rank||[]).filter(s=>TU.rankAll||s.cls===TU.c);body=`<div class="row"><div class="tabs" style="margin:0"><button data-act="trankall" data-v="0" aria-pressed="${!TU.rankAll}">${TU.c}반</button><button data-act="trankall" data-v="1" aria-pressed="${TU.rankAll}">${TU.g}학년 전체</button></div><span class="hint">10초마다 새로 고쳐요 · ${TU.rankAt?TU.rankAt.toLocaleTimeString('ko-KR'):''}</span></div>${!TU.rank?'<p class="hint">불러오는 중…</p>':`<ol class="rank">${R.map((s,i)=>`<li class="${i<3?'top t'+(i+1):''}"><span class="no">${i+1}</span><b>${esc(s.name)}</b><span class="hint">${s.cls}반 ${s.num}번 · ${esc(s.island)} 섬 · 완성 ${s.done}일</span><span class="ac">${ACORN}${fmt(s.acorn)}</span></li>`).join('')||'<p class="hint">학생이 없어요.</p>'}</ol>`}`}
@@ -2041,13 +2089,15 @@ function renderAdmin(){const el=$('#teach'),A=TU.atab,set=new Set(TU.tset||[]);
     body=`<p class="hint">선생님이 비밀번호를 잊으셨으면 ‘초기화’를 눌러 처음 비밀번호로 되돌리거나, 아래에서 새 비밀번호를 정해 알려 드리세요.</p>
 <form class="box" data-form="aset" style="margin-bottom:14px"><div class="row3"><label>학년<select name="g" id="as-g">${gradeOpts(TU.ag||1)}</select></label><label>반<select name="c">${classOpts(TU.ag||1,1)}</select></label><label>새 비밀번호<input name="pw" type="text" minlength="4" maxlength="20" required></label></div><button class="btn sm" type="submit">이 반 비밀번호 정하기</button></form>
 ${!TU.tset?'<p class="hint">불러오는 중…</p>':SCHOOL.grades.map(g=>`<h3>${g}학년</h3><div class="tgrid">${Array.from({length:SCHOOL.classes(g)},(_,k)=>{const id=g+'-'+(k+1),on=set.has(id);return `<div class="tcell ${on?'on':''}"><b>${k+1}반</b><small>${on?'선생님이 바꿈':'처음 비밀번호'}</small>${on?`<button class="btn alt sm" data-act="treset" data-id="${id}">${TU.confirm==='r'+id?'정말 초기화':'초기화'}</button>`:''}</div>`}).join('')}</div>`).join('')}`}
-  if(A==='class')body=`<form class="box" data-form="aenter" style="max-width:520px"><p class="hint" style="margin-top:0">관리자는 모든 반의 학생 기록을 보고 선물을 줄 수 있어요.</p><div class="row3"><label>학년<select name="g" id="ae-g">${gradeOpts(TU.g)}</select></label><label>반<select name="c">${classOpts(TU.g,TU.c)}</select></label><label>&nbsp;<button class="btn" type="submit">들어가기</button></label></div></form>`;
+  if(A==='class')body=`<form class="box" data-form="aenter" style="max-width:520px"><p class="hint" style="margin-top:0">관리자는 모든 반에 들어가 학생 기록 보기, 선물 주기, 학생 승인·계정 삭제를 할 수 있어요.</p><div class="row3"><label>학년<select name="g" id="ae-g">${gradeOpts(TU.g)}</select></label><label>반<select name="c">${classOpts(TU.g,TU.c)}</select></label><label>&nbsp;<button class="btn" type="submit">들어가기</button></label></div></form>`;
   if(A==='bad'){if(TU.bad==null)tApi('tbad').then(r=>{TU.bad=r.ok?r.words:'';renderTeach()});body=`<form class="box" data-form="tbad" style="max-width:640px"><h3 style="margin-top:0">금지어 더하기</h3><p class="hint">기본 욕설 목록에 더해 막고 싶은 말을 쉼표로 적어요. 모든 글쓰기(독서 통장·걷기·게시판·방명록·이름)에 적용돼요.</p><textarea name="words" rows="4">${esc(TU.bad||'')}</textarea><button class="btn sm" type="submit" style="margin-top:8px">저장하기</button></form>`}
   if(A==='me')body=`<form class="box" data-form="tsetmaster" style="max-width:520px"><h3 style="margin-top:0">관리자 비밀번호 바꾸기</h3><p class="hint">관리자 비밀번호는 다른 선생님들께 알려 주지 마세요.</p><label>새 비밀번호<input name="pw" type="password" minlength="4" maxlength="20" required autocomplete="new-password"></label><label>새 비밀번호 한 번 더<input name="pw2" type="password" minlength="4" maxlength="20" required autocomplete="new-password"></label><button class="btn sm" type="submit">바꾸기</button></form>`;
   el.innerHTML=`<div class="tbox"><header><h1>관리자 <span class="pill">관리자</span></h1><div class="row"><button class="btn alt sm" data-act="tout">나가기</button><button class="btn alt sm" data-act="tclose">닫기</button></div></header><div class="tabs">${tabs.map(([k,n])=>`<button data-act="atab" data-k="${k}" aria-pressed="${A===k}">${n}</button>`).join('')}</div>${tnote()}${body}</div>`}
+function delStudent(id){if(!id)return;if(TU.confirm!=='s'+id){TU.confirm='s'+id;TU.note={wait:true,text:'한 번 더 누르면 삭제돼요. 그 학생의 섬 기록, 글 나눔 글, 방명록이 모두 지워지고 되돌릴 수 없어요.'};return renderTeach()}
+  TU.confirm=null;waitNote('삭제하는 중이에요…');tApi('tdelstudent',{sid:id}).then(r=>{TU.note={ok:r.ok,text:r.ok?`${r.cls}반 ${r.num}번 ${r.name} 학생 계정을 삭제했어요. (글 ${r.removed.posts}개 · 방명록 ${r.removed.guest}개 함께 삭제) 이제 그 번호로 새로 신청할 수 있어요.`:r.error};TU.sel=null;TU.det=null;TU.tab='class';teachLoad('class')})}
 function teachStudent(){const D=TU.det;if(!TU.sel)return '<p class="hint">‘우리 반’에서 학생의 ‘보기’를 눌러 주세요.</p>';if(!D)return '<p class="hint">불러오는 중…</p>';if(D.error)return `<p class="hint">${esc(D.error)}</p>`;
   const s=D.student,st=D.state?fix(D.state):null;
-  const quick=`<div class="row"><button class="btn sm" data-act="tquick" data-n="100">도토리 +100</button><button class="btn sm" data-act="tquick" data-n="500">도토리 +500</button><button class="btn sm" data-act="tquick" data-n="1000">도토리 +1,000</button><form data-form="tpin" class="row" style="gap:6px"><input name="pin" maxlength="4" pattern="[0-9]{4}" placeholder="새 비밀번호" style="width:110px" required><button class="btn alt sm" type="submit">비밀번호 바꾸기</button></form><button class="btn alt sm" data-act="tdelstu">${TU.confirm==='s'+s.id?'정말 삭제 (되돌릴 수 없어요)':'학생 삭제'}</button></div>`;
+  const quick=`<div class="row"><button class="btn sm" data-act="tquick" data-n="100">도토리 +100</button><button class="btn sm" data-act="tquick" data-n="500">도토리 +500</button><button class="btn sm" data-act="tquick" data-n="1000">도토리 +1,000</button><form data-form="tpin" class="row" style="gap:6px"><input name="pin" maxlength="4" pattern="[0-9]{4}" placeholder="새 비밀번호" style="width:110px" required><button class="btn alt sm" type="submit">비밀번호 바꾸기</button></form><button class="btn alt sm ${TU.confirm==='s'+s.id?'danger':''}" data-act="tdelstu">${TU.confirm==='s'+s.id?'정말 삭제 (섬 기록·글·방명록 모두 지워져요)':'학생 계정 삭제'}</button></div>`;
   if(!st)return `<h2>${esc(s.name)} <span class="hint">${s.cls}반 ${s.num}번 · 비밀번호 ${esc(s.pin)}</span></h2>${quick}<p class="hint">아직 섬에 들어온 기록이 없어요.</p>`;
   const live=st.order.map(id=>ANI.find(a=>a.id===id)).filter(Boolean);
   return `<h2>${esc(s.name)} <span class="hint">${s.cls}반 ${s.num}번 · ${esc(s.island)} 섬 · 비밀번호 ${esc(s.pin)} · 최근 접속 ${ago(s.last)}</span></h2>
@@ -2105,6 +2155,7 @@ const ACT={
     S.placed[b.dataset.key]=id;save();ROOM=makeRoom('home');closeSheet();blip(700,.06);toast('',`${eul(FURNBY(id).n)} 놓았어요`)},
   donate:b=>{const k=b.dataset.k,id=b.dataset.id;if(!S.bag[k][id]||S.donated[k][id])return;addBag(k,id,-1);S.donated[k][id]=TODAY();save();const it=(k==='fish'?FISH:BUGS).find(x=>x.id===id);celebrate(k==='fish'?fishSVG(it):bugSVG(it),`${eul(it.n)} 기증했어요!`,'박물관에 전시됐어요');museumSheet()},
   closemodal:()=>closeModal(),
+  closesheet:()=>closeSheet(),
   register:()=>{ui.look={...DEFAULT_LOOK};regSheet()},
   cont:()=>{if(!ME)return;const p=ME;doLogin(...p.id.split('-').map(Number),p.pin)},
   forget:()=>{ME=null;try{localStorage.removeItem(KEY+':me')}catch(e){}titleCard()},
@@ -2115,6 +2166,9 @@ const ACT={
   time:()=>{TIMEMODE={real:'day',day:'night',night:'real'}[TIMEMODE];rerender();clockHud()},
   teach:()=>openTeach(),
   tclose:()=>closeTeach(),
+  tapprove:b=>{b.disabled=true;tApi('tapprove',{pid:b.dataset.id}).then(r=>{TU.note={ok:r.ok,text:r.ok?`승인했어요.${r.others?` 같은 번호의 다른 신청 ${r.others}건은 거절했어요.`:''}`:r.error};teachLoad('class')})},
+  treject:b=>{b.disabled=true;tApi('treject',{pid:b.dataset.id}).then(r=>{TU.note={ok:r.ok,text:r.ok?'신청을 거절했어요':r.error};teachLoad('class')})},
+  tapproveall:async b=>{b.disabled=true;const cnt={};TU.pend.forEach(q=>cnt[q.num]=(cnt[q.num]||0)+1);const L=TU.pend.filter(q=>!q.taken&&cnt[q.num]===1);let ok=0,bad=0;for(const q of L){const r=await tApi('tapprove',{pid:q.id});r.ok?ok++:bad++}TU.note={ok:!bad,text:`${ok}명을 승인했어요.${bad?` ${bad}명은 승인하지 못했어요.`:''}`};teachLoad('class')},
   tout:()=>{TU.note=null;TU.pw='';TU.admin=false;TU.master=false;TU.inClass=false;TU.tset=null;TU.bad=null;TU.list=null;TU.det=null;TU.sel=null;closeTeach();openTeach()},
   tmode:b=>{TU.mode=b.dataset.k;TU.note=null;renderTeach()},
   atab:b=>{TU.atab=b.dataset.k;TU.confirm=null;TU.note=null;if(b.dataset.k==='pw')TU.tset=null;renderTeach()},
@@ -2128,7 +2182,8 @@ const ACT={
   tquick:b=>tApi('tgift',{sids:[TU.sel],gift:{type:'acorn',amount:+b.dataset.n,msg:'선생님이 보너스 도토리를 보냈어요!'}}).then(r=>setNote(r.ok,r.ok?`도토리 ${fmt(+b.dataset.n)}개를 보냈어요`:r.error)),
   tdelpost:b=>{const id=b.dataset.id;if(TU.confirm!=='p'+id){TU.confirm='p'+id;return renderTeach()}TU.confirm=null;tApi('tdelpost',{post:id}).then(()=>teachLoad('posts'))},
   tdelguest:b=>tApi('tdelguest',{gid:b.dataset.id}).then(()=>teachLoad('student')),
-  tdelstu:()=>{const id=TU.sel;if(TU.confirm!=='s'+id){TU.confirm='s'+id;return renderTeach()}TU.confirm=null;tApi('tdelstudent',{sid:id}).then(r=>{toast('',r.ok?'삭제했어요':r.error);TU.sel=null;teachLoad('class')})}
+  tdelstu:()=>delStudent(TU.sel),
+  tdelrow:b=>delStudent(b.dataset.id),
 };
 document.addEventListener('click',e=>{
   const st=e.target.closest('.stars label[data-star]');if(st){const n=+st.dataset.star;st.parentElement.querySelectorAll('label[data-star]').forEach(l=>l.classList.toggle('on',+l.dataset.star<=n))}
@@ -2150,7 +2205,8 @@ document.addEventListener('submit',e=>{
   if(form==='login'){const pin=val('pin');if(!/^\d{4}$/.test(pin))return say('비밀번호는 숫자 4자리예요');doLogin(+val('g'),+val('c'),+val('n'),pin);return}
   if(form==='reg'){const name=val('name').slice(0,12),island=val('island').slice(0,12),pin=val('pin');if(!name||!island)return say('이름과 섬 이름을 적어 주세요');if(isBad(name,island))return say(BAD);
     if(!/^\d{4}$/.test(pin))return say('비밀번호는 숫자 4자리예요');if(pin!==val('pin2'))return say('비밀번호 두 개가 달라요');
-    api('register',{grade:+val('g'),cls:+val('c'),num:+val('n'),pin,name,island,look:{...ui.look}}).then(r=>{if(!r.ok)return say(r.error);['n-name','n-isl','rg-n'].forEach(k=>delete ui.d[k]);doLogin(r.student.grade,r.student.cls,r.student.num,pin)});return}
+    const g=+val('g'),c=+val('c'),n=+val('n');api('register',{grade:g,cls:c,num:n,pin,name,island,look:{...ui.look}}).then(r=>{if(!r.ok)return say(r.error);['n-name','n-isl','rg-n'].forEach(k=>delete ui.d[k]);ui.custom=null;
+      sheet('등록 신청 완료!',`${dlgBox(HOST,`${esc(name)}, 반가워! ${g}학년 ${c}반 ${n}번으로 주민 등록을 신청했어. 담임 선생님이 승인해 주시면 그때부터 섬에 들어올 수 있단다. 승인되면 첫 화면에서 번호와 비밀번호로 들어와!`)}<p class="box">신청한 번호: <b>${g}학년 ${c}반 ${n}번</b> · 비밀번호는 꼭 기억해 두세요.</p><button class="btn" data-act="closesheet">알겠어요</button>`,'#3fa3cf')});return}
   if(form==='addBook'){const title=val('title'),author=val('author'),total=parseInt(val('total'),10);if(!title||!(total>0))return;if(isBad(title,author))return say(BAD);const b={id:uid(),title,author,genre:radio('genre')||'story',total,read:0,done:false,added:TODAY()};S.books.push(b);ui.readSel=b.id;ui.readAdd=false;['bt','ba','bp'].forEach(k=>delete ui.d[k]);save();rerender();say(`『${title}』${josa(title,'을','를')} 등록했어요`);return}
   if(form==='read'){recordRead(parseInt(val('page'),10),{title:val('title'),author:val('author'),feel:val('feel'),quote:val('quote')});return}
   if(form==='walk'){const place=val('place'),exp=val('exp'),feel=val('feel'),mn=S.grade==='low'?[8,5]:[15,10];
@@ -2172,8 +2228,8 @@ document.addEventListener('submit',e=>{
     api('sign',{...auth(),target:VIS.friend.id,text}).then(r=>{if(!r.ok)return say(r.error);delete ui.d.gb;say('방명록을 남겼어요!');jingle();loadGuest(VIS.friend.id);guestSheet()});return}
   if(form==='profile'){const name=val('name').slice(0,12)||S.name,island=val('island').slice(0,12)||S.island;if(isBad(name,island))return say(BAD);S.name=name;S.island=island;S.sound=radio('sound')!=='off';S.look={...ui.look};if(!S.sound)stopBabble();save();hud();clockHud();syncNow();say('저장했어요');rerender();return}
   if(form==='mirror'){S.look={...ui.look};save();closeSheet();say('새 모습이 마음에 들어요!');return}
-  if(form==='tlogin'){TU.g=+val('g');TU.c=+val('c');const pw=val('pw');api('tlogin',{grade:TU.g,cls:TU.c,tpw:pw}).then(r=>{if(!r.ok)return setNote(false,loginFail(r));TU.note=null;TU.pw=pw;TU.admin=false;TU.master=false;TU.inClass=true;TU.pick={};teachLoad('class')});return}
-  if(form==='alogin'){const pw=val('pw');api('tlogin',{admin:true,tpw:pw}).then(r=>{if(!r.ok)return setNote(false,loginFail(r));TU.note=null;TU.pw=pw;TU.admin=true;TU.master=true;TU.inClass=false;TU.atab='pw';TU.tset=null;TU.bad=null;renderTeach()});return}
+  if(form==='tlogin'){TU.g=+val('g');TU.c=+val('c');const pw=val('pw');waitNote();api('tlogin',{grade:TU.g,cls:TU.c,tpw:pw}).then(r=>{if(!r.ok)return setNote(false,loginFail(r));TU.note=null;TU.pw=pw;TU.admin=false;TU.master=false;TU.inClass=true;TU.pick={};teachLoad('class')});return}
+  if(form==='alogin'){const pw=val('pw');waitNote();api('tlogin',{admin:true,tpw:pw}).then(r=>{if(!r.ok)return setNote(false,loginFail(r));TU.note=null;TU.pw=pw;TU.admin=true;TU.master=true;TU.inClass=false;TU.atab='pw';TU.tset=null;TU.bad=null;renderTeach()});return}
   if(form==='aenter'){TU.g=+val('g');TU.c=+val('c');TU.inClass=true;TU.pick={};teachLoad('class');return}
   if(form==='aset'){const id=(+val('g'))+'-'+(+val('c')),pw=val('pw'),nm=`${val('g')}학년 ${val('c')}반`;tApi('tresetteacher',{target:id,pw}).then(r=>{TU.tset=null;setNote(r.ok,r.ok?`${nm} 비밀번호를 새로 정했어요. 담임 선생님께 알려 주세요.`:r.error)});return}
   if(form==='tgift'){const sids=Object.keys(TU.pick).filter(k=>TU.pick[k]);if(!sids.length)return say('받을 학생을 골라 주세요');const g={type:val('type'),item:val('pick'),amount:+val('amount')||1,msg:val('msg')};TU.gift={...g};
